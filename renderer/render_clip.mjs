@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Render clip1.mp4 and clip2.mp4 for an episode using Three.js + Playwright + ffmpeg.
+ * Render clip1.mp4 and clip2.mp4 for an episode using Three.js GLTFLoader + Playwright + ffmpeg.
  * Usage: node render_clip.mjs <episode_dir>
  */
 
@@ -18,14 +18,29 @@ const MIME = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
 };
 
-function startStaticServer(rootDir) {
+function startStaticServer(rootDir, epDir) {
   const server = http.createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
-    const rel = cleanUrl === '/' ? 'scene.html' : cleanUrl.replace(/^\/+/, '');
-    const filePath = path.resolve(rootDir, rel);
-    if (!filePath.startsWith(rootDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    let filePath;
+    if (cleanUrl.startsWith('/episode/')) {
+      const relEp = cleanUrl.slice('/episode/'.length);
+      filePath = path.resolve(epDir, relEp);
+      if (!filePath.startsWith(epDir)) {
+        res.writeHead(403); res.end('Forbidden'); return;
+      }
+    } else {
+      const rel = cleanUrl === '/' ? 'scene.html' : cleanUrl.replace(/^\/+/, '');
+      filePath = path.resolve(rootDir, rel);
+      if (!filePath.startsWith(rootDir)) {
+        res.writeHead(403); res.end('Forbidden'); return;
+      }
+    }
+
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404);
       res.end('Not found');
       return;
@@ -43,20 +58,26 @@ function startStaticServer(rootDir) {
   });
 }
 
-async function renderClip(page, epDir, timeline, clipNum) {
+async function renderClip(page, epDir, timeline, clipNum, hasCustomProp) {
   const clipInfo = timeline[`clip${clipNum}`];
   const audioPath = path.join(epDir, clipInfo.audio);
   const outMp4 = path.join(epDir, `clip${clipNum}.mp4`);
   const fps = 30;
   const totalFrames = Math.max(1, Math.ceil(clipInfo.duration * fps));
 
-  await page.evaluate((cfg) => window.initScene(cfg), {
-    slug: timeline.slug,
-    location: timeline.location,
-    props: timeline.props,
-    clipNum,
-    shots: clipInfo.shots,
-  });
+  await page.evaluate(
+    async (cfg) => {
+      await window.initScene(cfg);
+    },
+    {
+      slug: timeline.slug,
+      location: timeline.location,
+      props: timeline.props,
+      hasCustomProp,
+      clipNum,
+      shots: clipInfo.shots,
+    }
+  );
 
   const ff = spawn(
     'ffmpeg',
@@ -102,7 +123,8 @@ async function main() {
     throw new Error('Usage: node render_clip.mjs <episode_dir_with_timeline.json>');
   }
   const timeline = JSON.parse(fs.readFileSync(path.join(epDir, 'timeline.json'), 'utf-8'));
-  const { server, url } = await startStaticServer(__dirname);
+  const hasCustomProp = fs.existsSync(path.join(epDir, 'prop.glb'));
+  const { server, url } = await startStaticServer(__dirname, epDir);
   const browser = await chromium.launch({
     headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
@@ -110,9 +132,10 @@ async function main() {
 
   try {
     const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+    page.on('pageerror', (err) => console.error('[pageerror]', err));
     await page.goto(url, { waitUntil: 'networkidle' });
-    await renderClip(page, epDir, timeline, 1);
-    await renderClip(page, epDir, timeline, 2);
+    await renderClip(page, epDir, timeline, 1, hasCustomProp);
+    await renderClip(page, epDir, timeline, 2, hasCustomProp);
   } finally {
     await browser.close();
     server.close();

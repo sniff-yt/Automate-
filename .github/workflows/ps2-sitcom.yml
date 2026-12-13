@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       episode:
-        description: "Episode slug (e.g. 03-arizona-boat), 'next', or 'all'"
+        description: "Episode slug (e.g. 03-arizona-boat), 'next', 'ai' (Ollama writes new story), or 'all'"
         required: true
         default: "next"
       generate:
         description: "Render 3D PS2 clips + free TTS voices automatically"
+        type: boolean
+        default: true
+      use_hunyuan3d:
+        description: "Generate custom 3D prop via Hugging Face Hunyuan3D-2 (falls back to CC0 GLB props)"
         type: boolean
         default: true
       upload_youtube:
@@ -46,11 +50,19 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install ffmpeg, TTS, and subtitle tools
+      - name: Install ffmpeg, TTS, and Gradio client
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
-          pip install --no-cache-dir edge-tts
+          pip install --no-cache-dir edge-tts gradio_client
+
+      - name: Set up local Ollama LLM (only when episode=ai)
+        if: ${{ inputs.episode == 'ai' }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve >/tmp/ollama.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:11434/api/tags && break; sleep 1; done
+          ollama pull qwen2.5:1.5b
 
       - name: Install Three.js & Playwright Chromium
         working-directory: renderer
@@ -60,13 +72,17 @@ jobs:
 
       - name: Render PS2 3D episode & upload to YouTube Shorts
         env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          OLLAMA_MODEL: qwen2.5:1.5b
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ inputs.privacy || 'private' }}
         run: |
           EP="${{ inputs.episode }}"
-          if [ -z "$EP" ] || [ "$EP" = "next" ]; then
+          if [ "$EP" = "ai" ]; then
+            ARGS="--ai-story"
+          elif [ -z "$EP" ] || [ "$EP" = "next" ]; then
             ARGS="--next"
           elif [ "$EP" = "all" ]; then
             ARGS="--batch"
@@ -76,6 +92,10 @@ jobs:
 
           if [ "${{ inputs.generate }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             ARGS="$ARGS --generate"
+          fi
+
+          if [ "${{ inputs.use_hunyuan3d }}" = "false" ]; then
+            ARGS="$ARGS --no-hunyuan"
           fi
 
           if [ "${{ inputs.upload_youtube }}" = "true" ]; then
@@ -97,13 +117,13 @@ jobs:
             episodes/*/youtube_uploaded.json
           if-no-files-found: ignore
 
-      - name: Commit YouTube upload markers back to repo
+      - name: Commit AI episodes & upload markers back to repo
         if: ${{ github.event_name != 'pull_request' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add episodes/*/youtube_uploaded.json || true
+          git add episodes/ai-*/episode.json episodes/*/youtube_uploaded.json || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore: record YouTube Short upload metadata"
+            git commit -m "chore: save AI-generated episodes and YouTube upload markers"
             git push
           fi
