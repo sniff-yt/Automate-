@@ -68,9 +68,8 @@ async function renderClip(page, epDir, timeline, clipNum) {
       '-framerate', String(fps),
       '-i', 'pipe:0',
       '-i', audioPath,
-      '-vf', 'scale=720:1280:flags=neighbor',
       '-c:v', 'libx264',
-      '-crf', '18',
+      '-crf', '16',
       '-pix_fmt', 'yuv420p',
       '-c:a', 'aac',
       '-b:a', '192k',
@@ -110,7 +109,7 @@ async function main() {
   });
 
   try {
-    const page = await browser.newPage({ viewport: { width: 480, height: 854 } });
+    const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
     await page.goto(url, { waitUntil: 'networkidle' });
     await renderClip(page, epDir, timeline, 1);
     await renderClip(page, epDir, timeline, 2);
