@@ -25,172 +25,430 @@
     const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
     renderer.setSize(W, H, false);
     renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 120);
+    const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 140);
 
-    function mat(color, opts = {}) {
-      return new THREE.MeshLambertMaterial({
-        color,
+    // -----------------------------------------------------------------------
+    // Procedural low-res PS2 Canvas Textures (64x64 / 128x128)
+    // -----------------------------------------------------------------------
+    function makeTex(w, h, drawFn, crisp = false) {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.magFilter = crisp ? THREE.NearestFilter : THREE.LinearFilter;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function addGrain(ctx, w, h, amount = 10) {
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      let seed = 1337;
+      for (let i = 0; i < d.length; i += 4) {
+        seed = (seed * 16807) % 2147483647;
+        const n = ((seed % 200) / 100 - 1) * amount;
+        d[i] = Math.max(0, Math.min(255, d[i] + n));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function ps2Mat(opts) {
+      const m = new THREE.MeshStandardMaterial({
         flatShading: true,
+        roughness: 0.85,
+        metalness: 0.05,
         ...opts,
+      });
+      // Subtle PS2 vertex quantization jitter
+      m.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vec4 snapped = gl_Position;
+          snapped.xyz = gl_Position.xyz / gl_Position.w;
+          snapped.x = floor(180.0 * snapped.x) / 180.0;
+          snapped.y = floor(320.0 * snapped.y) / 320.0;
+          snapped.xyz *= gl_Position.w;
+          gl_Position = snapped;`
+        );
+      };
+      return m;
+    }
+
+    function faceTexture(kind) {
+      return makeTex(64, 64, (ctx) => {
+        const base = kind === 'DANTE' ? '#c89a78' : kind === 'ROCCO' ? '#dfb092' : '#c68a63';
+        const dark = kind === 'DANTE' ? '#a27455' : kind === 'ROCCO' ? '#bc8a6c' : '#9c6443';
+        const hair = kind === 'DANTE' ? '#19191c' : kind === 'ROCCO' ? '#b53b1c' : '#141418';
+
+        // Skin gradient + cheek shading
+        const g = ctx.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0, base);
+        g.addColorStop(0.7, base);
+        g.addColorStop(1, dark);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+
+        // Cheek & eye socket shadows (classic PS2 baked AO)
+        ctx.fillStyle = 'rgba(60,25,10,0.18)';
+        ctx.fillRect(14, 22, 13, 10);
+        ctx.fillRect(37, 22, 13, 10);
+        ctx.fillRect(28, 25, 8, 15); // nose bridge
+
+        // Hairline on top/sides of UV wrap
+        ctx.fillStyle = hair;
+        ctx.fillRect(0, 0, 64, 11);
+        ctx.fillRect(0, 0, 8, 36);
+        ctx.fillRect(56, 0, 8, 36);
+        if (kind === 'DANTE') {
+          ctx.fillStyle = '#9aa0a8'; // grey streaks
+          ctx.fillRect(9, 4, 5, 7);
+          ctx.fillRect(50, 4, 5, 7);
+        }
+
+        // Eyebrows
+        ctx.fillStyle = kind === 'ROCCO' ? '#922e14' : '#181616';
+        if (kind === 'LUCIA') {
+          ctx.fillRect(15, 19, 11, 2);
+          ctx.fillRect(38, 18, 11, 2); // raised skeptical brow
+        } else {
+          ctx.fillRect(15, 20, 11, 3);
+          ctx.fillRect(38, 20, 11, 3);
+        }
+
+        // Eyes (sclera + iris + pupil + glint)
+        ctx.fillStyle = '#edeae4';
+        ctx.fillRect(16, 24, 10, 5);
+        ctx.fillRect(38, 24, 10, 5);
+        ctx.fillStyle = kind === 'ROCCO' ? '#3a668a' : '#2e2018';
+        ctx.fillRect(19, 24, 5, 5);
+        ctx.fillRect(40, 24, 5, 5);
+        ctx.fillStyle = '#0d0d0d';
+        ctx.fillRect(20, 25, 3, 3);
+        ctx.fillRect(41, 25, 3, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(20, 25, 1, 1);
+        ctx.fillRect(41, 25, 1, 1);
+
+        // Nose nostrils / shadow
+        ctx.fillStyle = dark;
+        ctx.fillRect(29, 37, 6, 3);
+        ctx.fillStyle = 'rgba(40,15,5,0.35)';
+        ctx.fillRect(29, 39, 2, 2);
+        ctx.fillRect(33, 39, 2, 2);
+
+        // Stubble / Goatee
+        if (kind === 'DANTE') {
+          ctx.fillStyle = 'rgba(25,22,22,0.22)';
+          ctx.fillRect(16, 42, 32, 18);
+        } else if (kind === 'ROCCO') {
+          ctx.fillStyle = '#b53b1c';
+          ctx.fillRect(24, 44, 16, 16);
+          ctx.fillRect(25, 42, 14, 3);
+        }
+
+        // Lips
+        ctx.fillStyle = kind === 'LUCIA' ? '#8f4640' : '#965d4f';
+        ctx.fillRect(25, 46, 14, 3);
+        ctx.fillStyle = '#471a1a';
+        ctx.fillRect(26, 48, 12, 1);
+
+        addGrain(ctx, 64, 64, 7);
       });
     }
 
-    function box(w, h, d, color, opts = {}) {
-      return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, opts));
+    function jacketTexture(kind) {
+      return makeTex(64, 64, (ctx) => {
+        if (kind === 'DANTE') {
+          ctx.fillStyle = '#1b1c20';
+          ctx.fillRect(0, 0, 64, 64);
+          ctx.fillStyle = '#25272d';
+          for (let x = 0; x < 64; x += 4) ctx.fillRect(x, 0, 1, 64);
+        } else if (kind === 'ROCCO') {
+          ctx.fillStyle = '#1d7a3c';
+          ctx.fillRect(0, 0, 64, 64);
+          // Center white V-neck tank + gold chain
+          ctx.fillStyle = '#ecebe6';
+          ctx.fillRect(22, 0, 20, 28);
+          ctx.fillStyle = '#145a2b';
+          ctx.fillRect(31, 28, 2, 36); // zipper
+          ctx.fillStyle = '#f2f2f2'; // side stripes
+          ctx.fillRect(2, 0, 4, 64);
+          ctx.fillRect(58, 0, 4, 64);
+        } else {
+          // Lucia cream blazer over black top
+          ctx.fillStyle = '#e5d8c2';
+          ctx.fillRect(0, 0, 64, 64);
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(23, 0, 18, 42);
+          ctx.fillStyle = '#cbbba0'; // lapels + fold lines
+          ctx.fillRect(19, 0, 4, 40);
+          ctx.fillRect(41, 0, 4, 40);
+          ctx.fillStyle = '#b49e7e';
+          ctx.fillRect(30, 46, 4, 4);
+        }
+        addGrain(ctx, 64, 64, 8);
+      });
     }
 
-    function cyl(rt, rb, h, seg, color) {
-      return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color));
+    function groundTexture(mode) {
+      return makeTex(128, 128, (ctx) => {
+        if (mode === 'desert') {
+          ctx.fillStyle = '#c49a64';
+          ctx.fillRect(0, 0, 128, 128);
+          ctx.fillStyle = '#a87f4d';
+          for (let i = 0; i < 45; i++) {
+            ctx.fillRect((i * 29) % 120, (i * 47) % 120, 5, 3);
+          }
+          // Subtle asphalt driveway patch
+          ctx.fillStyle = 'rgba(70,68,66,0.38)';
+          ctx.fillRect(20, 0, 88, 128);
+        } else if (mode === 'outdoor') {
+          ctx.fillStyle = '#53585f';
+          ctx.fillRect(0, 0, 128, 128);
+          ctx.fillStyle = '#45494f';
+          ctx.fillRect(0, 62, 128, 3);
+          ctx.fillRect(62, 0, 3, 128);
+        } else {
+          // Wood floorboards
+          ctx.fillStyle = '#735036';
+          ctx.fillRect(0, 0, 128, 128);
+          for (let y = 0; y < 128; y += 16) {
+            ctx.fillStyle = '#563924';
+            ctx.fillRect(0, y, 128, 2);
+            ctx.fillRect((y * 3) % 128, y, 2, 16);
+          }
+        }
+        addGrain(ctx, 128, 128, 11);
+      });
     }
 
+    function wallTexture(wallHex) {
+      return makeTex(128, 128, (ctx) => {
+        ctx.fillStyle = wallHex;
+        ctx.fillRect(0, 0, 128, 128);
+        // Baseboard & subtle vertical vignette
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, 'rgba(0,0,0,0.18)');
+        g.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+        g.addColorStop(1, 'rgba(0,0,0,0.22)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#dedad2';
+        ctx.fillRect(0, 118, 128, 10);
+        addGrain(ctx, 128, 128, 7);
+      });
+    }
+
+    function skyTexture(isDesert, isNight) {
+      return makeTex(128, 128, (ctx) => {
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        if (isNight) {
+          g.addColorStop(0, '#0c1020');
+          g.addColorStop(1, '#252a45');
+        } else if (isDesert) {
+          g.addColorStop(0, '#2e6bb8');
+          g.addColorStop(0.55, '#6ea9de');
+          g.addColorStop(1, '#e8cfa4');
+        } else {
+          g.addColorStop(0, '#4f86c6');
+          g.addColorStop(1, '#cfe0ee');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        if (!isNight) {
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(16, 26, 36, 7);
+          ctx.fillRect(72, 38, 42, 6);
+        }
+        addGrain(ctx, 128, 128, 5);
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Sculpted Low-Poly Character Builder (PS2 proportions, textured faces)
+    // -----------------------------------------------------------------------
     function buildCharacter(kind) {
       const root = new THREE.Group();
       const body = new THREE.Group();
       root.add(body);
 
-      const skin = kind === 'DANTE' ? 0xc89d7c : kind === 'ROCCO' ? 0xe0b599 : 0xc68e68;
-      const topColor = kind === 'DANTE' ? 0x1a1a1d : kind === 'ROCCO' ? 0x1d7a3c : 0xe8dcc8;
-      const pantsColor = kind === 'DANTE' ? 0x2c2f36 : kind === 'ROCCO' ? 0x186632 : 0xe2d4bc;
+      const skinHex = kind === 'DANTE' ? 0xc89a78 : kind === 'ROCCO' ? 0xdfb092 : 0xc68a63;
+      const pantsHex = kind === 'DANTE' ? 0x2c3038 : kind === 'ROCCO' ? 0x165e2e : 0xdfd1b8;
+      const skinMat = ps2Mat({ color: skinHex });
+      const pantsMat = ps2Mat({ color: pantsHex });
+      const topMat = ps2Mat({ map: jacketTexture(kind) });
 
-      // Legs
-      const legL = box(0.18, 0.78, 0.2, pantsColor);
-      legL.position.set(-0.13, 0.39, 0);
-      const legR = box(0.18, 0.78, 0.2, pantsColor);
-      legR.position.set(0.13, 0.39, 0);
+      // Contact shadow disc under feet
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.36, 12),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.01;
+      root.add(shadow);
+
+      // Tapered legs (thigh + calf look)
+      const legGeo = new THREE.CylinderGeometry(0.095, 0.072, 0.78, 7);
+      const legL = new THREE.Mesh(legGeo, pantsMat);
+      legL.position.set(-0.125, 0.42, 0);
+      const legR = new THREE.Mesh(legGeo, pantsMat);
+      legR.position.set(0.125, 0.42, 0);
       body.add(legL, legR);
 
       // Shoes
-      const shoeColor = kind === 'ROCCO' ? 0xf2f2f2 : 0x141414;
-      const shoeL = box(0.19, 0.1, 0.28, shoeColor);
-      shoeL.position.set(-0.13, 0.05, 0.04);
-      const shoeR = box(0.19, 0.1, 0.28, shoeColor);
-      shoeR.position.set(0.13, 0.05, 0.04);
+      const shoeMat = ps2Mat({ color: kind === 'ROCCO' ? 0xeeeeee : 0x151517 });
+      const shoeGeo = new THREE.BoxGeometry(0.15, 0.09, 0.25);
+      const shoeL = new THREE.Mesh(shoeGeo, shoeMat);
+      shoeL.position.set(-0.125, 0.045, 0.04);
+      const shoeR = new THREE.Mesh(shoeGeo, shoeMat);
+      shoeR.position.set(0.125, 0.045, 0.04);
       body.add(shoeL, shoeR);
 
-      // Torso
-      const torsoW = kind === 'ROCCO' ? 0.56 : kind === 'LUCIA' ? 0.48 : 0.46;
-      const torso = box(torsoW, 0.68, 0.28, topColor);
-      torso.position.set(0, 1.12, 0);
+      // Hips / pelvis
+      const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.16, 8), pantsMat);
+      hips.position.set(0, 0.84, 0);
+      body.add(hips);
+
+      // Tapered torso (broader shoulders, narrower waist)
+      const shW = kind === 'ROCCO' ? 0.28 : kind === 'LUCIA' ? 0.23 : 0.24;
+      const waW = kind === 'ROCCO' ? 0.22 : 0.17;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(shW, waW, 0.58, 8), topMat);
+      torso.scale.set(1.0, 1.0, 0.65);
+      torso.position.set(0, 1.19, 0);
       body.add(torso);
 
-      if (kind === 'DANTE') {
-        const neck = cyl(0.09, 0.1, 0.14, 7, 0x141416);
-        neck.position.set(0, 1.5, 0);
-        body.add(neck);
-      } else if (kind === 'ROCCO') {
-        const tank = box(0.2, 0.44, 0.29, 0xf2f2f2);
-        tank.position.set(0, 1.22, 0.005);
-        const chain = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.015, 5, 10), mat(0xffc933));
-        chain.rotation.x = Math.PI / 2.4;
-        chain.position.set(0, 1.4, 0.12);
-        const stripeL = box(0.04, 0.68, 0.3, 0xf5f5f5);
-        stripeL.position.set(-0.24, 1.12, 0);
-        const stripeR = stripeL.clone();
-        stripeR.position.x = 0.24;
-        body.add(tank, chain, stripeL, stripeR);
-      } else if (kind === 'LUCIA') {
-        const inner = box(0.22, 0.52, 0.29, 0x161618);
-        inner.position.set(0, 1.18, 0.005);
-        body.add(inner);
+      // Neck
+      const neckMat = kind === 'DANTE' ? ps2Mat({ color: 0x18191c }) : skinMat;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.085, 0.14, 7), neckMat);
+      neck.position.set(0, 1.52, 0);
+      body.add(neck);
+
+      if (kind === 'ROCCO') {
+        const chain = new THREE.Mesh(
+          new THREE.TorusGeometry(0.105, 0.013, 5, 10),
+          ps2Mat({ color: 0xffcc33, metalness: 0.6, roughness: 0.3 })
+        );
+        chain.rotation.x = Math.PI / 2.5;
+        chain.position.set(0, 1.44, 0.09);
+        body.add(chain);
       }
 
-      // Articulated Arms (pivoting at shoulder)
-      const armLPivot = new THREE.Group();
-      armLPivot.position.set(-(torsoW / 2 + 0.08), 1.4, 0);
-      const armL = box(0.14, 0.54, 0.15, topColor);
-      armL.position.set(0, -0.24, 0);
-      const handL = box(0.12, 0.13, 0.12, skin);
-      handL.position.set(0, -0.54, 0);
-      armLPivot.add(armL, handL);
-
-      const armRPivot = new THREE.Group();
-      armRPivot.position.set(torsoW / 2 + 0.08, 1.4, 0);
-      const armR = box(0.14, 0.54, 0.15, topColor);
-      armR.position.set(0, -0.24, 0);
-      const handR = box(0.12, 0.13, 0.12, skin);
-      handR.position.set(0, -0.54, 0);
-      armRPivot.add(armR, handR);
+      // Articulated Arms (upper + forearm look)
+      function makeArm(side) {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * (shW + 0.04), 1.43, 0);
+        const sleeveMat = kind === 'ROCCO' ? ps2Mat({ color: 0x1d7a3c }) : kind === 'LUCIA' ? ps2Mat({ color: 0xe5d8c2 }) : ps2Mat({ color: 0x1b1c20 });
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.5, 6), sleeveMat);
+        upper.position.set(0, -0.23, 0);
+        const hand = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), skinMat);
+        hand.position.set(0, -0.52, 0.02);
+        pivot.add(upper, hand);
+        return pivot;
+      }
+      const armLPivot = makeArm(-1);
+      const armRPivot = makeArm(1);
       body.add(armLPivot, armRPivot);
 
-      // Head group
+      // Sculpted Head Pivot
       const headPivot = new THREE.Group();
-      headPivot.position.set(0, 1.62, 0);
+      headPivot.position.set(0, 1.66, 0);
       body.add(headPivot);
 
-      const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.32), mat(skin));
-      cranium.position.set(0, 0.12, 0);
-      headPivot.add(cranium);
+      // Faceted oval skull with UV-mapped pixel-art face!
+      const headGeo = new THREE.SphereGeometry(0.175, 10, 8);
+      // Slight jaw elongation
+      const pos = headGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        if (y < 0) pos.setX(i, pos.getX(i) * 0.85);
+        if (z > 0.08 && Math.abs(y) < 0.05) pos.setZ(i, z + 0.02);
+      }
+      headGeo.computeVertexNormals();
+      const headMesh = new THREE.Mesh(headGeo, ps2Mat({ map: faceTexture(kind) }));
+      // Rotate sphere so UV center faces +Z
+      headMesh.rotation.y = -Math.PI / 2;
+      headMesh.scale.set(1.0, 1.18, 0.92);
+      headPivot.add(headMesh);
 
-      // Articulated lower jaw for PS2 lip-sync
-      const jaw = box(0.26, 0.11, 0.28, skin);
-      jaw.position.set(0, -0.05, 0.02);
+      // 3D Nose bump
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.06, 4), skinMat);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.set(0, 0.0, 0.175);
+      headPivot.add(nose);
+
+      // Ears
+      const earGeo = new THREE.BoxGeometry(0.035, 0.075, 0.055);
+      const earL = new THREE.Mesh(earGeo, skinMat);
+      earL.position.set(-0.165, 0.01, 0);
+      const earR = earL.clone();
+      earR.position.x = 0.165;
+      headPivot.add(earL, earR);
+
+      // Articulated 3D Lower Jaw (subtle animated mouth flap on speech)
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.032, 0.045), ps2Mat({ color: 0x3b1214 }));
+      jaw.position.set(0, -0.085, 0.142);
+      jaw.scale.set(1, 0.2, 1);
       headPivot.add(jaw);
 
-      // Dark mouth interior
-      const mouthGap = box(0.16, 0.05, 0.05, 0x2b0f12);
-      mouthGap.position.set(0, 0.01, 0.145);
-      headPivot.add(mouthGap);
-
-      // Eyes
-      const eyeL = box(0.055, 0.04, 0.03, 0x181818);
-      eyeL.position.set(-0.075, 0.14, 0.16);
-      const eyeR = eyeL.clone();
-      eyeR.position.x = 0.075;
-      headPivot.add(eyeL, eyeR);
-
-      // Hair & character accessories
+      // Hair & accessories
       if (kind === 'DANTE') {
-        const hair = box(0.34, 0.12, 0.35, 0x1b1b1e);
-        hair.position.set(0, 0.28, -0.01);
-        const streakL = box(0.05, 0.09, 0.28, 0x9aa0a6);
-        streakL.position.set(-0.15, 0.24, 0.01);
-        const streakR = streakL.clone();
-        streakR.position.x = 0.15;
-        const gL = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 5, 10), mat(0xcfd4da));
-        gL.position.set(-0.075, 0.14, 0.175);
+        const hairMat = ps2Mat({ color: 0x19191d });
+        const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.184, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+        hairCap.scale.set(0.95, 1.15, 1.04);
+        hairCap.position.set(0, 0.015, -0.01);
+        const gMat = ps2Mat({ color: 0xbcc2c9, metalness: 0.7, roughness: 0.3 });
+        const gL = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 5, 10), gMat);
+        gL.position.set(-0.058, 0.032, 0.17);
         const gR = gL.clone();
-        gR.position.x = 0.075;
-        const bridge = box(0.05, 0.012, 0.012, 0xcfd4da);
-        bridge.position.set(0, 0.145, 0.175);
-        headPivot.add(hair, streakL, streakR, gL, gR, bridge);
+        gR.position.x = 0.058;
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.008, 0.008), gMat);
+        bridge.position.set(0, 0.035, 0.172);
+        headPivot.add(hairCap, gL, gR, bridge);
       } else if (kind === 'ROCCO') {
-        const hairColor = 0xb83c1e;
-        for (let i = 0; i < 7; i++) {
-          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), mat(hairColor));
-          const a = (i / 6) * Math.PI - Math.PI / 2;
-          puff.position.set(Math.sin(a) * 0.13, 0.28 + (i % 2) * 0.03, -0.02 + Math.cos(a) * 0.05);
+        const curlsMat = ps2Mat({ color: 0xb53b1c });
+        for (let i = 0; i < 9; i++) {
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.072, 0), curlsMat);
+          const ang = (i / 8) * Math.PI * 1.4 - Math.PI * 0.7;
+          puff.position.set(Math.sin(ang) * 0.13, 0.14 + (i % 2) * 0.03, -0.02 + Math.cos(ang) * 0.08);
           headPivot.add(puff);
         }
-        const goatee = box(0.12, 0.1, 0.05, hairColor);
-        goatee.position.set(0, -0.06, 0.155);
-        headPivot.add(goatee);
       } else if (kind === 'LUCIA') {
-        const hairTop = box(0.34, 0.12, 0.34, 0x141416);
-        hairTop.position.set(0, 0.28, -0.01);
-        const ponytail = cyl(0.07, 0.03, 0.34, 6, 0x141416);
-        ponytail.rotation.x = 0.45;
-        ponytail.position.set(0, 0.17, -0.24);
-        const hoopL = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.009, 5, 8), mat(0xffcf40));
+        const hairMat = ps2Mat({ color: 0x141418 });
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.183, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        cap.scale.set(0.95, 1.15, 1.02);
+        cap.position.set(0, 0.015, -0.01);
+        const bun = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 0), hairMat);
+        bun.position.set(0, 0.14, -0.17);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.34, 6), hairMat);
+        tail.rotation.x = Math.PI + 0.35;
+        tail.position.set(0, 0.0, -0.24);
+        const goldMat = ps2Mat({ color: 0xffd24c, metalness: 0.7, roughness: 0.25 });
+        const hoopL = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 5, 8), goldMat);
         hoopL.rotation.y = Math.PI / 2;
-        hoopL.position.set(-0.17, 0.07, 0.01);
+        hoopL.position.set(-0.175, -0.04, 0);
         const hoopR = hoopL.clone();
-        hoopR.position.x = 0.17;
-        headPivot.add(hairTop, ponytail, hoopL, hoopR);
+        hoopR.position.x = 0.175;
+        headPivot.add(cap, bun, tail, hoopL, hoopR);
       }
 
-      return {
-        root,
-        body,
-        headPivot,
-        jaw,
-        armLPivot,
-        armRPivot,
-      };
+      return { root, body, headPivot, jaw, armLPivot, armRPivot };
     }
 
+    // -----------------------------------------------------------------------
+    // Detailed Low-Poly Environment & Episode Props
+    // -----------------------------------------------------------------------
     function buildEnvironment(slug, locText) {
       const env = new THREE.Group();
       const lower = (slug + ' ' + locText).toLowerCase();
@@ -198,127 +456,140 @@
       const isDesert = /arizona|desert|road|lot/.test(lower);
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
-      const skyColor = isDesert ? (isNight ? 0x2e233b : 0x5c9bd6) : isOutdoor ? (isNight ? 0x161c2e : 0x87b3d6) : (isNight ? 0x1c1c24 : 0xc8c0b4);
-      scene.background = new THREE.Color(skyColor);
-      scene.fog = new THREE.Fog(skyColor, 9, 28);
+      scene.background = skyTexture(isDesert, isNight);
+      scene.fog = new THREE.Fog(isNight ? 0x161a2b : isDesert ? 0xd9bf96 : 0xb5bec9, 10, 34);
 
-      // Ground / Floor
-      const floorColor = isDesert ? 0xc29863 : isOutdoor ? 0x565a60 : 0x6b4f3a;
-      const floor = box(24, 0.2, 24, floorColor);
-      floor.position.set(0, -0.1, 0);
+      const gTex = groundTexture(isDesert ? 'desert' : isOutdoor ? 'outdoor' : 'indoor');
+      gTex.repeat.set(6, 6);
+      gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), ps2Mat({ map: gTex }));
+      floor.rotation.x = -Math.PI / 2;
       env.add(floor);
 
       if (!isOutdoor) {
-        // Indoor PS2 room walls + baseboard + window
-        const wallColor = /kitchen|bathroom/.test(lower) ? 0xd2d8d0 : /podcast/.test(lower) ? 0x2b2d36 : 0xc9beaa;
-        const backWall = box(10, 4.5, 0.2, wallColor);
-        backWall.position.set(0, 2.25, -2.5);
-        const leftWall = box(0.2, 4.5, 10, wallColor);
-        leftWall.position.set(-4.2, 2.25, 0);
-        const rightWall = box(0.2, 4.5, 10, wallColor);
-        rightWall.position.set(4.2, 2.25, 0);
-        const winFrame = box(1.8, 1.3, 0.08, isNight ? 0x12192b : 0x7fb5e0);
-        winFrame.position.set(-2.0, 2.1, -2.38);
-        env.add(backWall, leftWall, rightWall, winFrame);
+        const wallHex = /kitchen|bathroom/.test(lower) ? '#cad1c7' : /podcast/.test(lower) ? '#2b2d38' : '#cbbca6';
+        const wMat = ps2Mat({ map: wallTexture(wallHex) });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 4.4, 0.2), wMat);
+        backWall.position.set(0, 2.2, -2.5);
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.4, 10), wMat);
+        leftWall.position.set(-4.2, 2.2, 0);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.4, 10), wMat);
+        rightWall.position.set(4.2, 2.2, 0);
+        const winGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7, 1.2, 0.08),
+          ps2Mat({ color: isNight ? 0x162238 : 0x8cc2eb, emissive: isNight ? 0x0b1220 : 0x1a3045, emissiveIntensity: 0.4 })
+        );
+        winGlass.position.set(-2.1, 2.15, -2.38);
+        env.add(backWall, leftWall, rightWall, winGlass);
+      } else if (isDesert) {
+        // Desert fence, distant mesa silhouette, saguaro cacti
+        const mesa = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 4.2, 2.8, 6), ps2Mat({ color: 0xa36d4a }));
+        mesa.position.set(4.5, 1.3, -12);
+        const cMat = ps2Mat({ color: 0x3b7837 });
+        const cMain = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.9, 6), cMat);
+        cMain.position.set(-2.35, 0.95, -1.6);
+        const cArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.65, 5), cMat);
+        cArmL.position.set(-2.65, 1.25, -1.6);
+        cArmL.rotation.z = 0.7;
+        const cArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 5), cMat);
+        cArmR.position.set(-2.05, 1.4, -1.6);
+        cArmR.rotation.z = -0.65;
+        env.add(mesa, cMain, cArmL, cArmR);
       }
 
-      // Hero episode prop in center-back
-      const propGroup = new THREE.Group();
-      propGroup.position.set(0, 0, -1.35);
-      env.add(propGroup);
+      // Episode Hero Prop
+      const prop = new THREE.Group();
+      prop.position.set(0, 0, -1.45);
+      env.add(prop);
 
-      if (slug.includes('gaming-chair')) {
-        const base = cyl(0.35, 0.35, 0.08, 6, 0x1c1c20);
+      if (slug.includes('arizona-boat')) {
+        // Sculpted 20ft fiberglass speedboat on trailer!
+        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.82, 3.1, 6), ps2Mat({ color: 0xf0f0ee }));
+        hull.rotation.x = Math.PI / 2;
+        hull.scale.set(1.1, 1.0, 0.55);
+        hull.position.set(0, 0.58, -0.3);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.11, 2.5), ps2Mat({ color: 0x1a56b8 }));
+        stripe.position.set(0, 0.66, -0.35);
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.34, 0.08), ps2Mat({ color: 0x4580a8, transparent: true, opacity: 0.75 }));
+        shield.rotation.x = -0.45;
+        shield.position.set(0, 0.98, 0.05);
+        const wheelMat = ps2Mat({ color: 0x1a1a1c });
+        const wL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 8), wheelMat);
+        wL.rotation.z = Math.PI / 2;
+        wL.position.set(-0.78, 0.22, -0.3);
+        const wR = wL.clone(); wR.position.x = 0.78;
+        prop.add(hull, stripe, shield, wL, wR);
+      } else if (slug.includes('gaming-chair')) {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 0.08, 6), ps2Mat({ color: 0x1a1a1e }));
         base.position.y = 0.04;
-        const seat = box(0.75, 0.14, 0.72, 0x18181c);
-        seat.position.y = 0.55;
-        const back = box(0.72, 1.25, 0.14, 0x18181c);
-        back.position.set(0, 1.18, -0.32);
-        const neon = box(0.76, 1.28, 0.1, 0xff4500);
-        neon.position.set(0, 1.18, -0.35);
-        propGroup.add(base, seat, back, neon);
-      } else if (slug.includes('arizona-boat')) {
-        const hull = box(1.4, 0.65, 3.0, 0xf2f2f2);
-        hull.position.set(0, 0.58, -0.4);
-        const stripe = box(1.44, 0.12, 2.9, 0x1b5ec9);
-        stripe.position.set(0, 0.66, -0.4);
-        const windshield = box(1.1, 0.35, 0.1, 0x3b6c94);
-        windshield.position.set(0, 1.05, 0.1);
-        const cactus = cyl(0.14, 0.16, 1.7, 6, 0x3d7a37);
-        cactus.position.set(-2.3, 0.85, -0.8);
-        propGroup.add(hull, stripe, windshield, cactus);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), ps2Mat({ color: 0x333338 }));
+        post.position.y = 0.26;
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.7), ps2Mat({ color: 0x1c1c20 }));
+        seat.position.y = 0.54;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.25, 0.14), ps2Mat({ color: 0x1c1c20 }));
+        back.position.set(0, 1.18, -0.3);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.28, 0.08), ps2Mat({ color: 0xff4500, emissive: 0x661a00 }));
+        trim.position.set(0, 1.18, -0.34);
+        prop.add(base, post, seat, back, trim);
       } else if (slug.includes('day-trader')) {
-        const desk = box(2.4, 0.1, 0.9, 0x4a3525);
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.85), ps2Mat({ color: 0x4d3726 }));
         desk.position.y = 0.78;
-        propGroup.add(desk);
+        prop.add(desk);
         for (let i = 0; i < 4; i++) {
-          const mon = box(0.5, 0.36, 0.05, 0x111622);
-          mon.position.set(-0.85 + i * 0.56, 1.05, -0.1);
-          propGroup.add(mon);
+          const mon = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.04), ps2Mat({ color: 0x121826, emissive: 0x0a2540 }));
+          mon.position.set(-0.82 + i * 0.54, 1.05, -0.05);
+          prop.add(mon);
         }
       } else if (slug.includes('sink-fountain')) {
-        const counter = box(2.2, 0.9, 0.8, 0xc8c4bc);
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 0.8), ps2Mat({ color: 0xd0ccc2 }));
         counter.position.y = 0.45;
-        const faucet = cyl(0.03, 0.03, 0.35, 6, 0xaab0b6);
-        faucet.position.set(0, 1.05, 0);
-        const geyser = cyl(0.06, 0.12, 1.35, 7, 0x5bc8ff);
-        geyser.position.set(0, 1.7, 0.1);
+        const geyser = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 1.4, 7), ps2Mat({ color: 0x56c5ff, transparent: true, opacity: 0.8 }));
+        geyser.position.set(0, 1.65, 0.08);
         geyser.name = 'animatedProp';
-        propGroup.add(counter, faucet, geyser);
+        prop.add(counter, geyser);
       } else if (slug.includes('music-fridge')) {
-        const fridge = box(1.0, 2.1, 0.9, 0x222630);
+        const fridge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.1, 0.9), ps2Mat({ color: 0x222630 }));
         fridge.position.y = 1.05;
-        const glow = box(0.75, 1.6, 0.06, 0x2994ff);
-        glow.position.set(0, 1.08, 0.44);
+        const glow = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.55, 0.05), ps2Mat({ color: 0x2994ff, emissive: 0x1450b0 }));
+        glow.position.set(0, 1.08, 0.45);
         glow.name = 'animatedProp';
-        propGroup.add(fridge, glow);
+        prop.add(fridge, glow);
       } else if (slug.includes('living-room-hoop')) {
-        const board = box(1.2, 0.85, 0.08, 0xf2f2f2);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.08), ps2Mat({ color: 0xf2f2f2 }));
         board.position.set(0, 2.45, -0.8);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 5, 10), mat(0xff5a1f));
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 5, 10), ps2Mat({ color: 0xff5a1f }));
         rim.rotation.x = Math.PI / 2;
         rim.position.set(0, 2.22, -0.55);
-        const ball = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), mat(0xd96218));
+        const ball = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), ps2Mat({ color: 0xd96218 }));
         ball.position.set(0, 0.3, 0.3);
         ball.name = 'animatedProp';
-        propGroup.add(board, rim, ball);
-      } else if (slug.includes('giant-chair')) {
-        const seat = box(2.0, 0.18, 1.6, 0x7a4e2a);
-        seat.position.set(0, 1.5, -0.9);
-        const back = box(2.0, 2.4, 0.18, 0x6b4322);
-        back.position.set(0, 2.7, -1.6);
-        const leg1 = box(0.22, 1.5, 0.22, 0x6b4322);
-        leg1.position.set(-0.8, 0.75, -0.2);
-        const leg2 = leg1.clone(); leg2.position.x = 0.8;
-        propGroup.add(seat, back, leg1, leg2);
-      } else if (slug.includes('hottub')) {
-        const tub = cyl(1.25, 1.15, 0.95, 8, 0x734928);
-        tub.position.y = 0.47;
-        const water = cyl(1.12, 1.12, 0.08, 8, 0x45b7e8);
-        water.position.y = 0.93;
-        water.name = 'animatedProp';
-        propGroup.add(tub, water);
+        prop.add(board, rim, ball);
       } else {
-        // Generic sitcom TV / table / box prop
-        const stand = box(1.5, 0.5, 0.6, 0x4a3829);
-        stand.position.y = 0.25;
-        const screen = box(1.4, 0.85, 0.12, 0x16181f);
-        screen.position.set(0, 0.95, 0);
-        propGroup.add(stand, screen);
+        const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.65), ps2Mat({ color: 0x4e3928 }));
+        table.position.y = 0.275;
+        const tv = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.82, 0.14), ps2Mat({ color: 0x15171d }));
+        tv.position.set(0, 0.96, 0);
+        prop.add(table, tv);
       }
 
       return env;
     }
 
+    // -----------------------------------------------------------------------
+    // Cutscene State & Per-Frame Rendering
+    // -----------------------------------------------------------------------
     let state = null;
 
     window.initScene = (config) => {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
 
-      const hemi = new THREE.HemisphereLight(0xfff5e4, 0x3b4052, 1.1);
-      const dir = new THREE.DirectionalLight(0xffffff, 1.25);
-      dir.position.set(3, 6, 4);
-      scene.add(hemi, dir);
+      // 3-point PS2 cutscene lighting
+      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x383e54, 1.05);
+      const key = new THREE.DirectionalLight(0xfff7e8, 1.45);
+      key.position.set(2.8, 5.5, 4.2);
+      const rim = new THREE.DirectionalLight(0x88b4ff, 0.55);
+      rim.position.set(-3.5, 3.2, -3.5);
+      scene.add(hemi, key, rim);
 
       const env = buildEnvironment(config.slug || '', config.location || '');
       scene.add(env);
@@ -330,18 +601,18 @@
       };
 
       if (config.clipNum === 1) {
-        chars.LUCIA.root.position.set(-0.78, 0, 0.15);
-        chars.LUCIA.root.rotation.y = 0.45;
-        chars.DANTE.root.position.set(0.75, 0, 0.1);
-        chars.DANTE.root.rotation.y = -0.45;
+        chars.LUCIA.root.position.set(-0.72, 0, 0.2);
+        chars.LUCIA.root.rotation.y = 0.52;
+        chars.DANTE.root.position.set(0.72, 0, 0.15);
+        chars.DANTE.root.rotation.y = -0.52;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.ROCCO.root.position.set(-0.92, 0, 0.2);
-        chars.ROCCO.root.rotation.y = 0.48;
-        chars.DANTE.root.position.set(0.05, 0, 0.05);
+        chars.ROCCO.root.position.set(-0.88, 0, 0.24);
+        chars.ROCCO.root.rotation.y = 0.55;
+        chars.DANTE.root.position.set(0.02, 0, 0.08);
         chars.DANTE.root.rotation.y = -0.15;
-        chars.LUCIA.root.position.set(1.05, 0, 0.25);
-        chars.LUCIA.root.rotation.y = -0.55;
+        chars.LUCIA.root.position.set(0.95, 0, 0.26);
+        chars.LUCIA.root.rotation.y = -0.62;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -361,32 +632,33 @@
         }
       }
 
-      // Reset poses + animate speaking jaw & idle sway
+      const shotDur = Math.max(0.1, (activeShot.shot_end || 1) - (activeShot.shot_start || 0));
+      const shotProgress = Math.max(0, Math.min(1, (t - activeShot.shot_start) / shotDur));
+
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
-        const jawOpen = isSpeaking ? Math.abs(Math.sin(t * 22.0)) * 0.065 + 0.01 : 0.0;
-        c.jaw.position.y = -0.05 - jawOpen;
+        const talkWave = isSpeaking ? (0.35 + 0.65 * Math.abs(Math.sin(t * 21.0) * Math.cos(t * 7.3))) : 0.12;
+        c.jaw.scale.y = talkWave * 1.4;
 
-        c.body.position.y = Math.sin(t * 2.1 + name.length) * 0.012;
-        c.headPivot.rotation.y = isSpeaking ? Math.sin(t * 3.5) * 0.08 : 0;
-        c.headPivot.rotation.x = isSpeaking ? Math.sin(t * 7.0) * 0.04 : 0;
+        c.body.position.y = Math.sin(t * 2.2 + name.length) * 0.01;
+        c.headPivot.rotation.y = isSpeaking ? Math.sin(t * 3.1) * 0.09 : Math.sin(t * 1.1) * 0.03;
+        c.headPivot.rotation.x = isSpeaking ? Math.sin(t * 6.5) * 0.05 : 0;
 
         if (name === 'LUCIA') {
           if (config.clipNum === 2 && activeShot && activeShot.is_final) {
-            // Lucia facepalm on punchline
             c.armRPivot.rotation.x = -2.35;
-            c.armRPivot.rotation.z = 0.4;
-            c.headPivot.rotation.x = 0.25;
+            c.armRPivot.rotation.z = 0.35;
+            c.headPivot.rotation.x = 0.24;
           } else if (isSpeaking) {
-            c.armRPivot.rotation.x = -1.2 + Math.sin(t * 9) * 0.15;
-            c.armRPivot.rotation.z = -0.15;
+            c.armRPivot.rotation.x = -1.25 + Math.sin(t * 9.5) * 0.18;
+            c.armRPivot.rotation.z = -0.18;
           } else {
             c.armRPivot.rotation.x = -0.35;
-            c.armRPivot.rotation.z = 0;
+            c.armRPivot.rotation.z = 0.05;
           }
         } else if (name === 'ROCCO') {
-          c.armLPivot.rotation.x = isSpeaking ? -1.1 + Math.sin(t * 10) * 0.2 : -0.15;
-          c.armRPivot.rotation.x = isSpeaking ? -1.1 + Math.cos(t * 10) * 0.2 : -0.15;
+          c.armLPivot.rotation.x = isSpeaking ? -1.1 + Math.sin(t * 10) * 0.22 : -0.15;
+          c.armRPivot.rotation.x = isSpeaking ? -1.1 + Math.cos(t * 10) * 0.22 : -0.15;
         } else {
           // Dante stays deadpan
           c.armLPivot.rotation.x = -0.1;
@@ -394,34 +666,30 @@
         }
       }
 
-      // Animate episode prop if present
       const anim = env.getObjectByName('animatedProp');
       if (anim) {
-        if (config.slug.includes('hoop')) {
-          anim.position.y = 0.2 + Math.abs(Math.sin(t * 4.5)) * 1.1;
-        } else if (config.slug.includes('fridge')) {
-          const s = 1 + Math.sin(t * 12) * 0.06;
-          anim.scale.set(s, 1, 1);
-        } else {
-          anim.scale.y = 0.85 + Math.sin(t * 8) * 0.15;
-        }
+        if (config.slug.includes('hoop')) anim.position.y = 0.2 + Math.abs(Math.sin(t * 4.5)) * 1.1;
+        else anim.scale.y = 0.85 + Math.sin(t * 8) * 0.15;
       }
 
-      // Camera framing per shot
+      // Dynamic cutscene camera with subtle dolly push-in
       const spk = activeShot ? chars[activeShot.speaker] : chars.DANTE;
       const framing = activeShot ? activeShot.framing : 'wide';
+      const dolly = shotProgress * 0.14;
+
       if (framing === 'closeup' && spk) {
-        camera.position.set(spk.root.position.x * 0.85, 1.72, 1.45);
-        camera.lookAt(spk.root.position.x, 1.66, 0.1);
+        const dir = spk.root.position.x >= 0 ? -0.14 : 0.14;
+        camera.position.set(spk.root.position.x + dir, 1.72, 1.32 - dolly);
+        camera.lookAt(spk.root.position.x, 1.66, spk.root.position.z);
       } else if (framing === 'medium' && spk) {
-        camera.position.set(spk.root.position.x * 0.7, 1.52, 2.25);
-        camera.lookAt(spk.root.position.x * 0.8, 1.35, 0.0);
+        camera.position.set(spk.root.position.x * 0.65, 1.54, 2.15 - dolly);
+        camera.lookAt(spk.root.position.x * 0.8, 1.38, 0.0);
       } else if (framing === 'twoshot') {
-        camera.position.set(0, 1.55, 2.85);
-        camera.lookAt(0, 1.32, 0);
+        camera.position.set(0, 1.54, 2.75 - dolly);
+        camera.lookAt(0, 1.35, 0);
       } else {
-        camera.position.set(0, 1.65, 3.75);
-        camera.lookAt(0, 1.25, -0.35);
+        camera.position.set(0, 1.62, 3.65 - dolly * 1.5);
+        camera.lookAt(0, 1.24, -0.35);
       }
 
       renderer.render(scene, camera);
