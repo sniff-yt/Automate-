@@ -81,52 +81,107 @@ def infer_prop_prompt(ep: dict) -> str:
     return f"{ep.get('props', 'modern living room TV')[:80]}, low poly 3D asset"
 
 
-def generate_story_with_ollama(model: str = "qwen2.5:1.5b") -> Path:
-    if not shutil.which("ollama"):
-        raise RuntimeError("ollama binary not found in PATH.")
+def _query_ollama_json(model: str, user_prompt: str) -> dict:
+    """Query local Ollama /api/chat with strict JSON mode, falling back to CLI."""
+    url = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
+    payload = json.dumps({
+        "model": model,
+        "messages": [
+            {"role": "system", "content": STORY_SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
+        "format": "json",
+        "stream": False,
+        "options": {"temperature": 0.8},
+    }).encode("utf-8")
 
+    for attempt in range(3):
+        raw = ""
+        try:
+            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                raw = body.get("message", {}).get("content", "")
+        except Exception:  # noqa: BLE001
+            if shutil.which("ollama"):
+                res = subprocess.run(
+                    ["ollama", "run", model, f"{STORY_SYSTEM_PROMPT}\n\n{user_prompt}"],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                    check=True,
+                )
+                raw = res.stdout.strip()
+        m = re.search(r"\{.*\}", raw, flags=re.S)
+        if m:
+            try:
+                data = json.loads(m.group(0))
+                if isinstance(data.get("clip1_lines"), list) and data["clip1_lines"] and isinstance(data.get("clip2_lines"), list) and data["clip2_lines"]:
+                    return data
+            except json.JSONDecodeError:
+                pass
+        print(f"[warn] Ollama attempt {attempt + 1} returned unusable JSON; retrying...")
+
+    raise RuntimeError("Ollama failed to return valid episode JSON after 3 attempts.")
+
+
+def _normalize_lines(lines: list, default_speakers: list[str]) -> list[dict]:
+    normalized = []
+    for idx, item in enumerate(lines[:5]):
+        if not isinstance(item, dict):
+            continue
+        spk = str(item.get("speaker") or default_speakers[idx % len(default_speakers)]).strip().upper()
+        if spk not in {"LUCIA", "DANTE", "ROCCO"}:
+            spk = default_speakers[idx % len(default_speakers)]
+        txt = str(item.get("text", "")).strip()
+        if not txt:
+            continue
+        if spk == "DANTE" and not txt.lower().startswith("mm"):
+            txt = f"Mm. {txt}"
+        normalized.append({"time": str(item.get("time") or f"{idx * 3}-{(idx + 1) * 3}s"), "speaker": spk, "text": txt})
+    return normalized
+
+
+def generate_story_with_ollama(model: str = "qwen2.5:1.5b") -> Path:
+    """Generate a validated new PS2 comedy episode.json via local Ollama."""
     existing = sorted(p.name for p in EPISODES_DIR.iterdir() if p.is_dir())
     user_prompt = (
         f"Avoid repeating these existing slugs: {', '.join(existing[-15:])}.\n"
-        "Invent a brand new hilarious premise and return ONLY the JSON object."
+        "Invent a brand new hilarious everyday absurd purchase or decision premise and return ONLY the JSON object."
     )
-    full_prompt = f"{STORY_SYSTEM_PROMPT}\n\n{user_prompt}"
+    data = _query_ollama_json(model, user_prompt)
 
-    res = subprocess.run(
-        ["ollama", "run", model, full_prompt],
-        capture_output=True,
-        text=True,
-        timeout=180,
-        check=True,
-    )
-    raw = res.stdout.strip()
-    match = re.search(r"\{.*\}", raw, flags=re.S)
-    if not match:
-        raise RuntimeError(f"Ollama did not return JSON: {raw[:300]}")
-    data = json.loads(match.group(0))
+    c1 = _normalize_lines(data["clip1_lines"], ["LUCIA", "DANTE", "LUCIA", "DANTE", "LUCIA"])
+    c2 = _normalize_lines(data["clip2_lines"], ["ROCCO", "DANTE", "ROCCO", "DANTE"])
+    if not c1 or not c2:
+        raise RuntimeError(f"Ollama returned empty dialogue lines: {data}")
 
-    title = str(data.get("title", "AI Episode")).strip()
+    title = str(data.get("title", "AI Episode")).strip() or "AI Episode"
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M")
     slug_base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:32] or "ai-ep"
     slug = f"ai-{stamp}-{slug_base}"
     ep_dir = EPISODES_DIR / slug
     ep_dir.mkdir(parents=True, exist_ok=True)
 
-    hook = data["clip1_lines"][0]["text"]
-    punch = data["clip1_lines"][1]["text"]
+    hook = c1[0]["text"]
+    punch = c1[1]["text"] if len(c1) > 1 else c2[-1]["text"]
+    prop_desc = str(data.get("props", "an absurd purchase in the middle of the room")).strip()
+    raw_prop_prompt = str(data.get("prop_prompt") or prop_desc).strip()
+    prop_prompt = raw_prop_prompt if "3d" in raw_prop_prompt.lower() else f"{raw_prop_prompt}, low poly 3D asset"
+
     hashtags = ["#Shorts", "#PS2", "#AISitcom", "#Comedy", "#RetroGaming", "#LowPoly", "#3DAnimation"]
     meta = {
         "slug": slug,
         "title": title,
-        "location": data.get("location", "small apartment living room at night"),
-        "props": data.get("props", "an absurd purchase in the middle of the room"),
-        "prop_prompt": data.get("prop_prompt", f"{title}, low poly 3D asset"),
+        "location": str(data.get("location", "small apartment living room at night")).strip(),
+        "props": prop_desc,
+        "prop_prompt": prop_prompt,
         "caption": f"{hook} — would you forgive this?",
         "youtube_title": f'{title} — "{punch}" #Shorts'[:100],
         "youtube_description": f'{hook} Would you forgive this?\n\nEpisode: {title}\nCast: Dante ("Mm."), Rocco, Lucia\n\n' + " ".join(hashtags),
         "youtube_tags": [h.lstrip("#") for h in hashtags] + ["ps2 cutscene", "sitcom", "ai video"],
-        "clip1_lines": data["clip1_lines"],
-        "clip2_lines": data["clip2_lines"],
+        "clip1_lines": c1,
+        "clip2_lines": c2,
         "generated_by": f"ollama:{model}",
     }
     (ep_dir / "episode.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
