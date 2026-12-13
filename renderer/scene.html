@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>PS2 Sitcom Renderer v2</title>
+  <title>PS2 Sitcom Renderer v3</title>
   <style>
     html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
     canvas { display: block; width: 720px; height: 1280px; }
@@ -10,8 +10,7 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "/node_modules/three/build/three.module.js",
-        "three/addons/": "/node_modules/three/examples/jsm/"
+        "three": "/node_modules/three/build/three.module.js"
       }
     }
   </script>
@@ -33,11 +32,8 @@
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 160);
 
-    // -----------------------------------------------------------------------
-    // Procedural High-Detail PS2 Canvas Textures (256x256)
-    // -----------------------------------------------------------------------
     function makeTex(w, h, drawFn) {
       const cv = document.createElement('canvas');
       cv.width = w;
@@ -51,7 +47,7 @@
       return tex;
     }
 
-    function addGrain(ctx, w, h, amount = 6) {
+    function addGrain(ctx, w, h, amount = 5) {
       const img = ctx.getImageData(0, 0, w, h);
       const d = img.data;
       let seed = 4242;
@@ -68,11 +64,15 @@
     function ps2Mat(opts) {
       return new THREE.MeshStandardMaterial({
         roughness: 0.78,
-        metalness: 0.06,
+        metalness: 0.05,
         ...opts,
       });
     }
 
+    // Exact UV coordinates for SphereGeometry rotated -PI/2 around Y:
+    // Front face center is x=128. Equator (y=0) is canvas_y=128.
+    // Forehead hairline: canvas_y=74. Eyebrows: canvas_y=98. Eyes: canvas_y=113.
+    // Nose nostrils: canvas_y=136. Lips: canvas_y=160.
     function faceTexture(kind) {
       return makeTex(256, 256, (ctx) => {
         const skin = kind === 'DANTE' ? '#c99b7a' : kind === 'ROCCO' ? '#e0b193' : '#c78c66';
@@ -80,132 +80,116 @@
         const deep = kind === 'DANTE' ? '#8c5e42' : kind === 'ROCCO' ? '#a57255' : '#854e30';
         const hair = kind === 'DANTE' ? '#1b1b20' : kind === 'ROCCO' ? '#b3391b' : '#141418';
 
-        // Base skin + soft radial cheek/jaw shading
         ctx.fillStyle = skin;
         ctx.fillRect(0, 0, 256, 256);
 
-        const jawGrad = ctx.createLinearGradient(0, 150, 0, 256);
+        // Soft jaw shadow below y=165
+        const jawGrad = ctx.createLinearGradient(0, 160, 0, 245);
         jawGrad.addColorStop(0, 'rgba(0,0,0,0)');
-        jawGrad.addColorStop(1, 'rgba(65,28,12,0.32)');
+        jawGrad.addColorStop(1, 'rgba(55,22,10,0.34)');
         ctx.fillStyle = jawGrad;
-        ctx.fillRect(0, 150, 256, 106);
+        ctx.fillRect(0, 160, 256, 96);
 
-        // Eye socket & cheekbone shading
-        const drawSocket = (cx, cy) => {
-          const rg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
-          rg.addColorStop(0, 'rgba(70,30,12,0.26)');
+        // Eye socket ambient occlusion
+        for (const cx of [100, 156]) {
+          const rg = ctx.createRadialGradient(cx, 113, 3, cx, 113, 24);
+          rg.addColorStop(0, 'rgba(70,30,12,0.22)');
           rg.addColorStop(1, 'rgba(70,30,12,0)');
           ctx.fillStyle = rg;
-          ctx.fillRect(cx - 35, cy - 35, 70, 70);
-        };
-        drawSocket(92, 114);
-        drawSocket(164, 114);
-
-        // Cheek highlights
-        const drawGlow = (cx, cy) => {
-          const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26);
-          rg.addColorStop(0, 'rgba(255,220,195,0.22)');
-          rg.addColorStop(1, 'rgba(255,220,195,0)');
-          ctx.fillStyle = rg;
-          ctx.fillRect(cx - 28, cy - 28, 56, 56);
-        };
-        drawGlow(84, 146);
-        drawGlow(172, 146);
-        drawGlow(128, 86);
-
-        // Hairline / sideburns on UV wrap
-        ctx.fillStyle = hair;
-        ctx.fillRect(0, 0, 256, 44);
-        ctx.fillRect(0, 0, 42, 145);
-        ctx.fillRect(214, 0, 42, 145);
-        if (kind === 'DANTE') {
-          ctx.fillStyle = '#9aa1aa';
-          ctx.fillRect(44, 16, 16, 30);
-          ctx.fillRect(196, 16, 16, 30);
+          ctx.fillRect(cx - 26, 87, 52, 52);
         }
 
-        // Nose bridge & nostrils shadow
+        // Hairline ONLY high on forehead & back/sides (never over eyes!)
+        ctx.fillStyle = hair;
+        ctx.fillRect(0, 0, 256, 68);
+        ctx.fillRect(0, 0, 56, 136);
+        ctx.fillRect(200, 0, 56, 136);
+        if (kind === 'DANTE') {
+          ctx.fillStyle = '#9aa1aa';
+          ctx.fillRect(58, 40, 12, 28);
+          ctx.fillRect(186, 40, 12, 28);
+        }
+
+        // Nose bridge shadow
         ctx.fillStyle = mid;
         ctx.beginPath();
-        ctx.moveTo(120, 106);
-        ctx.lineTo(136, 106);
-        ctx.lineTo(140, 152);
-        ctx.lineTo(116, 152);
+        ctx.moveTo(123, 108); ctx.lineTo(133, 108);
+        ctx.lineTo(136, 136); ctx.lineTo(120, 136);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = deep;
         ctx.beginPath();
-        ctx.ellipse(121, 153, 5, 3, 0, 0, Math.PI * 2);
-        ctx.ellipse(135, 153, 5, 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(123, 137, 4, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(133, 137, 4, 2.2, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Eyebrows
+        // Eyebrows at canvas_y=98
         ctx.fillStyle = kind === 'ROCCO' ? '#8f2c12' : '#181616';
         if (kind === 'LUCIA') {
           ctx.beginPath();
-          ctx.moveTo(68, 92); ctx.quadraticCurveTo(92, 82, 112, 92); ctx.lineTo(112, 97); ctx.quadraticCurveTo(92, 88, 68, 97); ctx.fill();
+          ctx.moveTo(84, 99); ctx.quadraticCurveTo(100, 91, 114, 98); ctx.lineTo(114, 102); ctx.quadraticCurveTo(100, 96, 84, 103); ctx.fill();
           ctx.beginPath();
-          ctx.moveTo(144, 88); ctx.quadraticCurveTo(166, 74, 190, 86); ctx.lineTo(190, 91); ctx.quadraticCurveTo(166, 80, 144, 93); ctx.fill();
+          ctx.moveTo(142, 97); ctx.quadraticCurveTo(156, 88, 174, 96); ctx.lineTo(174, 100); ctx.quadraticCurveTo(156, 93, 142, 101); ctx.fill();
         } else {
-          ctx.fillRect(70, 90, 40, 8);
-          ctx.fillRect(146, 90, 40, 8);
+          ctx.fillRect(85, 96, 28, 5);
+          ctx.fillRect(143, 96, 28, 5);
         }
 
-        // Detailed eyes (almond sclera + iris + pupil + specular catchlight + upper lash line)
+        // Eyes at canvas_y=113
         const drawEye = (cx, cy) => {
           ctx.fillStyle = '#f2efe9';
           ctx.beginPath();
-          ctx.ellipse(cx, cy, 18, 9, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy, 13, 6.5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = kind === 'ROCCO' ? '#3d6e91' : '#3a2419';
           ctx.beginPath();
-          ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#0e0e10';
           ctx.beginPath();
-          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(cx - 2.2, cy - 2.2, 1.8, 0, Math.PI * 2);
+          ctx.arc(cx - 1.5, cy - 1.5, 1.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#241712';
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.ellipse(cx, cy, 18, 9, 0, Math.PI, Math.PI * 2);
+          ctx.ellipse(cx, cy, 13, 6.5, 0, Math.PI, Math.PI * 2);
           ctx.stroke();
         };
-        drawEye(92, 114);
-        drawEye(164, 114);
+        drawEye(101, 113);
+        drawEye(155, 113);
 
-        // Stubble / Goatee
+        // Stubble / Goatee below nose
         if (kind === 'DANTE') {
-          ctx.fillStyle = 'rgba(28,24,24,0.18)';
+          ctx.fillStyle = 'rgba(28,24,24,0.16)';
           ctx.beginPath();
-          ctx.ellipse(128, 196, 56, 42, 0, 0, Math.PI * 2);
+          ctx.ellipse(128, 172, 42, 30, 0, 0, Math.PI * 2);
           ctx.fill();
         } else if (kind === 'ROCCO') {
           ctx.fillStyle = '#b3391b';
           ctx.beginPath();
-          ctx.roundRect(102, 174, 52, 54, 16);
+          ctx.roundRect(108, 152, 40, 42, 12);
           ctx.fill();
           ctx.fillStyle = skin;
-          ctx.fillRect(108, 178, 40, 18);
+          ctx.fillRect(114, 154, 28, 14);
         }
 
-        // Lips
-        ctx.fillStyle = kind === 'LUCIA' ? '#9e4743' : '#9c6052';
+        // Lips at canvas_y=160
+        ctx.fillStyle = kind === 'LUCIA' ? '#9e4743' : '#965c4f';
         ctx.beginPath();
-        ctx.ellipse(128, 184, 22, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(128, 160, 16, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#471a18';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(106, 184);
-        ctx.lineTo(150, 184);
+        ctx.moveTo(112, 160);
+        ctx.lineTo(144, 160);
         ctx.stroke();
 
-        addGrain(ctx, 256, 256, 5);
+        addGrain(ctx, 256, 256, 4);
       });
     }
 
@@ -216,52 +200,38 @@
           ctx.fillRect(0, 0, 256, 256);
           ctx.fillStyle = '#23252c';
           for (let x = 0; x < 256; x += 6) ctx.fillRect(x, 0, 2, 256);
-          // Subtle chest fold
-          const g = ctx.createLinearGradient(0, 0, 0, 256);
-          g.addColorStop(0, 'rgba(255,255,255,0.06)');
-          g.addColorStop(1, 'rgba(0,0,0,0.28)');
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, 256, 256);
         } else if (kind === 'ROCCO') {
           ctx.fillStyle = '#1b7a3c';
           ctx.fillRect(0, 0, 256, 256);
-          // White ribbed tank V-neck in front (UV centered around x=128)
           ctx.fillStyle = '#efefef';
           ctx.beginPath();
-          ctx.moveTo(96, 0); ctx.lineTo(160, 0); ctx.lineTo(138, 118); ctx.lineTo(118, 118);
+          ctx.moveTo(98, 0); ctx.lineTo(158, 0); ctx.lineTo(138, 112); ctx.lineTo(118, 112);
           ctx.closePath();
           ctx.fill();
-          // Zipper & collar seam
           ctx.fillStyle = '#104c24';
-          ctx.fillRect(126, 118, 4, 138);
-          // White tracksuit stripes
+          ctx.fillRect(126, 112, 4, 144);
           ctx.fillStyle = '#f4f4f4';
-          ctx.fillRect(12, 0, 12, 256);
-          ctx.fillRect(232, 0, 12, 256);
+          ctx.fillRect(14, 0, 12, 256);
+          ctx.fillRect(230, 0, 12, 256);
         } else {
-          // Lucia cream blazer + black top + lapels
           ctx.fillStyle = '#e6d9c3';
           ctx.fillRect(0, 0, 256, 256);
           ctx.fillStyle = '#18181b';
           ctx.beginPath();
-          ctx.moveTo(98, 0); ctx.lineTo(158, 0); ctx.lineTo(142, 165); ctx.lineTo(114, 165);
+          ctx.moveTo(98, 0); ctx.lineTo(158, 0); ctx.lineTo(142, 160); ctx.lineTo(114, 160);
           ctx.closePath();
           ctx.fill();
           ctx.fillStyle = '#cbbba0';
           ctx.beginPath();
-          ctx.moveTo(82, 0); ctx.lineTo(98, 0); ctx.lineTo(114, 165); ctx.lineTo(96, 150);
+          ctx.moveTo(82, 0); ctx.lineTo(98, 0); ctx.lineTo(114, 160); ctx.lineTo(96, 146);
           ctx.closePath();
           ctx.fill();
           ctx.beginPath();
-          ctx.moveTo(174, 0); ctx.lineTo(158, 0); ctx.lineTo(142, 165); ctx.lineTo(160, 150);
+          ctx.moveTo(174, 0); ctx.lineTo(158, 0); ctx.lineTo(142, 160); ctx.lineTo(160, 146);
           ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#b49e7e';
-          ctx.beginPath();
-          ctx.arc(128, 190, 6, 0, Math.PI * 2);
           ctx.fill();
         }
-        addGrain(ctx, 256, 256, 6);
+        addGrain(ctx, 256, 256, 5);
       });
     }
 
@@ -291,9 +261,6 @@
       });
     }
 
-    // -----------------------------------------------------------------------
-    // Articulated Multi-Segment PS2 Character Rig
-    // -----------------------------------------------------------------------
     function buildCharacter(kind) {
       const root = new THREE.Group();
       const body = new THREE.Group();
@@ -315,78 +282,81 @@
         return m;
       }
 
-      // 2-Segment Legs (Thigh -> Knee -> Calf -> Shoe)
+      // Legs
       for (const side of [-1, 1]) {
-        const thigh = makeLimbSeg(0.105, 0.082, 0.42, pantsMat);
-        thigh.position.set(side * 0.12, 0.63, 0);
-        const calf = makeLimbSeg(0.08, 0.062, 0.40, pantsMat);
-        calf.position.set(side * 0.12, 0.24, 0);
+        const thigh = makeLimbSeg(0.102, 0.08, 0.42, pantsMat);
+        thigh.position.set(side * 0.115, 0.63, 0);
+        const calf = makeLimbSeg(0.078, 0.06, 0.40, pantsMat);
+        calf.position.set(side * 0.115, 0.24, 0);
         const shoe = new THREE.Mesh(
-          new THREE.BoxGeometry(0.145, 0.085, 0.26),
+          new THREE.BoxGeometry(0.14, 0.085, 0.25),
           ps2Mat({ color: kind === 'ROCCO' ? 0xf0f0f0 : 0x151517 })
         );
-        shoe.position.set(side * 0.12, 0.042, 0.045);
+        shoe.position.set(side * 0.115, 0.042, 0.04);
         shoe.castShadow = true;
         shoe.receiveShadow = true;
         body.add(thigh, calf, shoe);
       }
 
-      // Pelvis & Tapered Torso
-      const hips = makeLimbSeg(0.195, 0.18, 0.17, pantsMat);
-      hips.scale.set(1, 1, 0.72);
-      hips.position.set(0, 0.85, 0);
-      body.add(hips);
-
-      const shW = kind === 'ROCCO' ? 0.275 : kind === 'LUCIA' ? 0.225 : 0.24;
-      const waW = kind === 'ROCCO' ? 0.21 : 0.165;
-      const torso = makeLimbSeg(shW, waW, 0.56, topMat);
-      torso.scale.set(1, 1, 0.66);
-      torso.rotation.y = Math.PI; // align UV front to +Z
-      torso.position.set(0, 1.19, 0);
+      // Seamless Sculpted Lathe Torso (hips -> waist -> chest -> sloped shoulders -> collar)
+      const shW = kind === 'ROCCO' ? 0.26 : kind === 'LUCIA' ? 0.22 : 0.235;
+      const waW = kind === 'ROCCO' ? 0.20 : 0.165;
+      const torsoPts = [
+        new THREE.Vector2(0.0, 0.76),
+        new THREE.Vector2(0.18, 0.78),
+        new THREE.Vector2(0.185, 0.90),
+        new THREE.Vector2(waW, 1.04),
+        new THREE.Vector2(shW, 1.38),
+        new THREE.Vector2(shW * 0.85, 1.47),
+        new THREE.Vector2(0.085, 1.50),
+        new THREE.Vector2(0.0, 1.50),
+      ];
+      const torsoGeo = new THREE.LatheGeometry(torsoPts, 14);
+      const torso = new THREE.Mesh(torsoGeo, topMat);
+      torso.scale.set(1, 1, 0.64);
+      torso.rotation.y = Math.PI; // align texture seam to back, V-neck to front
+      torso.castShadow = true;
+      torso.receiveShadow = true;
       body.add(torso);
 
-      // Shoulders caps
-      for (const side of [-1, 1]) {
-        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 7), sleeveMat);
-        sh.position.set(side * (shW - 0.01), 1.43, 0);
-        sh.castShadow = true;
-        body.add(sh);
-      }
-
-      // Neck / Collar
-      const neck = makeLimbSeg(0.068, 0.082, 0.14, kind === 'DANTE' ? sleeveMat : skinMat);
-      neck.position.set(0, 1.52, 0);
+      // Neck
+      const neck = makeLimbSeg(0.065, 0.08, 0.14, kind === 'DANTE' ? sleeveMat : skinMat);
+      neck.position.set(0, 1.54, 0);
       body.add(neck);
 
       if (kind === 'ROCCO') {
         const chain = new THREE.Mesh(
-          new THREE.TorusGeometry(0.102, 0.012, 6, 14),
+          new THREE.TorusGeometry(0.095, 0.011, 6, 14),
           ps2Mat({ color: 0xffcc33, metalness: 0.75, roughness: 0.25 })
         );
         chain.rotation.x = Math.PI / 2.45;
-        chain.position.set(0, 1.44, 0.095);
+        chain.position.set(0, 1.45, 0.085);
         body.add(chain);
       }
 
-      // 2-Segment Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Forearm -> Hand)
+      // 2-Segment Arms tucked cleanly into sloped shoulders
       function makeArm(side) {
         const shoulderPivot = new THREE.Group();
-        shoulderPivot.position.set(side * (shW + 0.025), 1.43, 0);
+        shoulderPivot.position.set(side * (shW - 0.015), 1.41, 0);
 
-        const upper = makeLimbSeg(0.068, 0.056, 0.28, sleeveMat);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 7), sleeveMat);
+        cap.castShadow = true;
+        shoulderPivot.add(cap);
+
+        const upper = makeLimbSeg(0.065, 0.054, 0.27, sleeveMat);
         upper.position.set(0, -0.14, 0);
         shoulderPivot.add(upper);
 
         const elbowPivot = new THREE.Group();
-        elbowPivot.position.set(0, -0.28, 0);
+        elbowPivot.position.set(0, -0.27, 0);
         shoulderPivot.add(elbowPivot);
 
-        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 7, 6), sleeveMat);
-        const forearm = makeLimbSeg(0.054, 0.044, 0.26, sleeveMat);
-        forearm.position.set(0, -0.13, 0);
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 7), skinMat);
-        hand.scale.set(0.85, 1.2, 0.7);
-        hand.position.set(0, -0.28, 0.01);
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.052, 7, 6), sleeveMat);
+        const forearm = makeLimbSeg(0.052, 0.042, 0.25, sleeveMat);
+        forearm.position.set(0, -0.125, 0);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 7), skinMat);
+        hand.scale.set(0.85, 1.15, 0.7);
+        hand.position.set(0, -0.26, 0.01);
         hand.castShadow = true;
         elbowPivot.add(elbowJoint, forearm, hand);
 
@@ -396,12 +366,12 @@
       const armR = makeArm(1);
       body.add(armL.shoulderPivot, armR.shoulderPivot);
 
-      // Sculpted Head Rig
+      // Head Pivot
       const headPivot = new THREE.Group();
-      headPivot.position.set(0, 1.67, 0);
+      headPivot.position.set(0, 1.68, 0);
       body.add(headPivot);
 
-      const headGeo = new THREE.SphereGeometry(0.175, 16, 12);
+      const headGeo = new THREE.SphereGeometry(0.175, 18, 14);
       const p = headGeo.attributes.position;
       for (let i = 0; i < p.count; i++) {
         let x = p.getX(i);
@@ -421,71 +391,74 @@
       headMesh.receiveShadow = true;
       headPivot.add(headMesh);
 
-      // Sculpted 3D Nose
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.062, 5), skinMat);
+      // Sculpted Nose aligned to UV nose (y=+0.005)
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 5), skinMat);
       nose.rotation.x = Math.PI / 2;
-      nose.position.set(0, -0.005, 0.172);
+      nose.position.set(0, 0.0, 0.166);
       nose.castShadow = true;
       headPivot.add(nose);
 
       // Ears
       for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 7, 6), skinMat);
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 6), skinMat);
         ear.scale.set(0.45, 1.1, 0.75);
         ear.position.set(side * 0.165, 0.0, -0.01);
         headPivot.add(ear);
       }
 
-      // Blinking 3D Eyelids
-      const lidGeo = new THREE.BoxGeometry(0.044, 0.025, 0.02);
+      // Blinking Eyelids positioned flush at eye UV height (y=+0.036)
+      const lidGeo = new THREE.BoxGeometry(0.038, 0.022, 0.016);
       const lidL = new THREE.Mesh(lidGeo, skinMat);
-      lidL.position.set(-0.056, 0.038, 0.152);
+      lidL.position.set(-0.048, 0.036, 0.156);
       const lidR = lidL.clone();
-      lidR.position.x = 0.056;
+      lidR.position.x = 0.048;
       headPivot.add(lidL, lidR);
 
-      // Animated speech mouth opening
-      const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), ps2Mat({ color: 0x381012 }));
-      mouth.scale.set(1.25, 0.15, 0.5);
-      mouth.position.set(0, -0.088, 0.145);
+      // Flush animated mouth slot AT exact lip UV height (y=-0.074, z=0.145)
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.022, 0.012), ps2Mat({ color: 0x2d0b0d }));
+      mouth.position.set(0, -0.074, 0.146);
+      mouth.scale.set(1, 0.05, 1);
       headPivot.add(mouth);
 
-      // Hair & Glasses / Earrings
+      // Hair Cap tilted BACK (-0.42 rad) so forehead, eyebrows & eyes are 100% clear!
       if (kind === 'DANTE') {
         const hairMat = ps2Mat({ color: 0x1b1b20, roughness: 0.65 });
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.183, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
-        cap.scale.set(0.96, 1.16, 1.02);
-        cap.position.set(0, 0.018, -0.01);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.181, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        cap.scale.set(0.96, 1.15, 1.02);
+        cap.rotation.x = -0.45;
+        cap.position.set(0, 0.03, -0.025);
         cap.castShadow = true;
+
         const gMat = ps2Mat({ color: 0xd0d6de, metalness: 0.85, roughness: 0.2 });
-        const gL = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.0045, 6, 14), gMat);
-        gL.position.set(-0.056, 0.028, 0.168);
-        const gR = gL.clone(); gR.position.x = 0.056;
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.006, 0.006), gMat);
-        bridge.position.set(0, 0.032, 0.17);
+        const gL = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.004, 6, 14), gMat);
+        gL.position.set(-0.048, 0.034, 0.168);
+        const gR = gL.clone(); gR.position.x = 0.048;
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.005, 0.005), gMat);
+        bridge.position.set(0, 0.036, 0.17);
         headPivot.add(cap, gL, gR, bridge);
       } else if (kind === 'ROCCO') {
         const curlsMat = ps2Mat({ color: 0xb3391b, roughness: 0.85 });
         for (let i = 0; i < 14; i++) {
-          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.062, 0), curlsMat);
-          const a = (i / 13) * Math.PI * 1.5 - Math.PI * 0.75;
-          puff.position.set(Math.sin(a) * 0.135, 0.145 + (i % 3) * 0.025, -0.02 + Math.cos(a) * 0.09);
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.058, 0), curlsMat);
+          const a = (i / 13) * Math.PI * 1.4 - Math.PI * 0.7;
+          puff.position.set(Math.sin(a) * 0.125, 0.17 + (i % 3) * 0.022, -0.04 + Math.cos(a) * 0.075);
           puff.castShadow = true;
           headPivot.add(puff);
         }
       } else if (kind === 'LUCIA') {
         const hairMat = ps2Mat({ color: 0x141418, roughness: 0.6 });
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.182, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-        cap.scale.set(0.96, 1.16, 1.0);
-        cap.position.set(0, 0.016, -0.01);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.181, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.44), hairMat);
+        cap.scale.set(0.96, 1.15, 1.0);
+        cap.rotation.x = -0.46;
+        cap.position.set(0, 0.032, -0.028);
         cap.castShadow = true;
         const bun = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 7), hairMat);
-        bun.position.set(0, 0.13, -0.17);
+        bun.position.set(0, 0.14, -0.17);
         const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.34, 8), hairMat);
         tail.rotation.x = Math.PI + 0.32;
-        tail.position.set(0, -0.01, -0.24);
+        tail.position.set(0, 0.0, -0.24);
         const gold = ps2Mat({ color: 0xffd24c, metalness: 0.8, roughness: 0.25 });
-        const hoopL = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 6, 12), gold);
+        const hoopL = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0055, 6, 12), gold);
         hoopL.rotation.y = Math.PI / 2;
         hoopL.position.set(-0.172, -0.045, 0);
         const hoopR = hoopL.clone(); hoopR.position.x = 0.172;
@@ -495,9 +468,6 @@
       return { root, body, headPivot, mouth, lidL, lidR, armL, armR };
     }
 
-    // -----------------------------------------------------------------------
-    // Detailed Environments & Props
-    // -----------------------------------------------------------------------
     function buildEnvironment(slug, locText) {
       const env = new THREE.Group();
       const lower = (slug + ' ' + locText).toLowerCase();
@@ -506,90 +476,76 @@
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
       scene.background = skyTexture(isDesert, isNight);
-      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe4cda4 : 0xbac4cf, 14, 48);
+      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe4cda4 : 0xbac4cf, 16, 52);
 
       const floorColor = isDesert ? 0xc8a472 : isOutdoor ? 0x52575e : 0x735238;
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), ps2Mat({ color: floorColor, roughness: 0.92 }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(45, 45), ps2Mat({ color: floorColor, roughness: 0.92 }));
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       env.add(floor);
 
       if (isDesert) {
-        // Paved suburban driveway slab + curb + wooden fence + house wall behind
-        const drive = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.03, 12), ps2Mat({ color: 0x6f6e6a, roughness: 0.95 }));
+        const drive = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.03, 14), ps2Mat({ color: 0x6f6e6a, roughness: 0.95 }));
         drive.position.set(0, 0.015, 0);
         drive.receiveShadow = true;
-        const houseWall = new THREE.Mesh(new THREE.BoxGeometry(10, 4.2, 0.4), ps2Mat({ color: 0xdccbb2 }));
-        houseWall.position.set(0, 2.1, -4.8);
+        const houseWall = new THREE.Mesh(new THREE.BoxGeometry(11, 4.4, 0.4), ps2Mat({ color: 0xdccbb2 }));
+        houseWall.position.set(0, 2.2, -5.6);
         houseWall.receiveShadow = true;
-        const garage = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.5, 0.1), ps2Mat({ color: 0xb8aa96 }));
-        garage.position.set(0, 1.25, -4.58);
-        const fence = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 0.12), ps2Mat({ color: 0x8a6443 }));
-        fence.position.set(0, 0.7, -5.2);
-        // Distant mesas
-        const mesa1 = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.5, 3.6, 7), ps2Mat({ color: 0xb37854 }));
-        mesa1.position.set(6.5, 1.8, -19);
-        const mesa2 = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 4.6, 2.8, 7), ps2Mat({ color: 0xa46d4c }));
-        mesa2.position.set(-7.5, 1.4, -22);
-        // Saguaro cactus
+        const garage = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 0.1), ps2Mat({ color: 0xb8aa96 }));
+        garage.position.set(0, 1.3, -5.38);
+        const fence = new THREE.Mesh(new THREE.BoxGeometry(16, 1.4, 0.12), ps2Mat({ color: 0x8a6443 }));
+        fence.position.set(0, 0.7, -6.0);
+        const mesa1 = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 6.0, 4.0, 7), ps2Mat({ color: 0xb37854 }));
+        mesa1.position.set(6.5, 2.0, -21);
+        const mesa2 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.8, 3.0, 7), ps2Mat({ color: 0xa46d4c }));
+        mesa2.position.set(-7.5, 1.5, -23);
         const cMat = ps2Mat({ color: 0x3b7a36 });
-        const cMain = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.1, 8), cMat);
-        cMain.position.set(-2.9, 1.05, -2.1);
-        cMain.castShadow = true;
+        const cMain = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 2.2, 8), cMat);
+        cMain.position.set(-3.1, 1.1, -2.5); cMain.castShadow = true;
         const cArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.7, 7), cMat);
-        cArm.position.set(-3.22, 1.35, -2.1); cArm.rotation.z = 0.75; cArm.castShadow = true;
+        cArm.position.set(-3.42, 1.4, -2.5); cArm.rotation.z = 0.75; cArm.castShadow = true;
         env.add(drive, houseWall, garage, fence, mesa1, mesa2, cMain, cArm);
       } else if (!isOutdoor) {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xcfd6cc : /podcast/.test(lower) ? 0x262832 : 0xd0c1ab;
         const wMat = ps2Mat({ color: wallColor, roughness: 0.9 });
         const back = new THREE.Mesh(new THREE.BoxGeometry(12, 4.8, 0.2), wMat);
-        back.position.set(0, 2.4, -2.6); back.receiveShadow = true;
+        back.position.set(0, 2.4, -2.8); back.receiveShadow = true;
         const left = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.8, 12), wMat);
         left.position.set(-4.4, 2.4, 0); left.receiveShadow = true;
         const right = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.8, 12), wMat);
         right.position.set(4.4, 2.4, 0); right.receiveShadow = true;
         const base = new THREE.Mesh(new THREE.BoxGeometry(12, 0.18, 0.24), ps2Mat({ color: 0xe6e0d6 }));
-        base.position.set(0, 0.09, -2.55);
+        base.position.set(0, 0.09, -2.75);
         const rug = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.02, 2.4), ps2Mat({ color: 0x8f3d33, roughness: 0.95 }));
         rug.position.set(0, 0.01, -0.2); rug.receiveShadow = true;
         env.add(back, left, right, base, rug);
       }
 
-      // Hero Episode Prop
       const prop = new THREE.Group();
-      prop.position.set(0, 0, -1.75);
+      prop.position.set(0, 0, -2.1);
       env.add(prop);
 
       if (slug.includes('arizona-boat')) {
-        // Multi-part speedboat on trailer
-        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.85, 3.2, 10), ps2Mat({ color: 0xf4f4f0, roughness: 0.35 }));
+        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.88, 3.4, 12), ps2Mat({ color: 0xf4f4f0, roughness: 0.35 }));
         hull.rotation.x = Math.PI / 2;
-        hull.scale.set(1.15, 1.0, 0.55);
-        hull.position.set(0, 0.62, -0.35);
+        hull.scale.set(1.2, 1.0, 0.55);
+        hull.position.set(0, 0.64, -0.35);
         hull.castShadow = true; hull.receiveShadow = true;
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 2.55), ps2Mat({ color: 0x1a56b8 }));
-        stripe.position.set(0, 0.7, -0.35);
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 2.0), ps2Mat({ color: 0xe6decb }));
-        deck.position.set(0, 0.9, -0.4);
-        const shield = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.36, 0.06), ps2Mat({ color: 0x3b78a3, transparent: true, opacity: 0.72, roughness: 0.15 }));
-        shield.rotation.x = -0.5; shield.position.set(0, 1.08, 0.05);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.12, 2.7), ps2Mat({ color: 0x1a56b8 }));
+        stripe.position.set(0, 0.72, -0.35);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.1, 2.1), ps2Mat({ color: 0xe6decb }));
+        deck.position.set(0, 0.92, -0.4);
+        const shield = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 0.06), ps2Mat({ color: 0x3b78a3, transparent: true, opacity: 0.72, roughness: 0.15 }));
+        shield.rotation.x = -0.5; shield.position.set(0, 1.1, 0.08);
         const motor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 0.38), ps2Mat({ color: 0x1d1e24 }));
-        motor.position.set(0, 0.85, -1.95); motor.castShadow = true;
+        motor.position.set(0, 0.86, -2.05); motor.castShadow = true;
         const wMat = ps2Mat({ color: 0x1b1b1e });
-        for (const sx of [-0.82, 0.82]) {
+        for (const sx of [-0.84, 0.84]) {
           const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.15, 12), wMat);
           w.rotation.z = Math.PI / 2; w.position.set(sx, 0.24, -0.35); w.castShadow = true;
           prop.add(w);
         }
         prop.add(hull, stripe, deck, shield, motor);
-      } else if (slug.includes('gaming-chair')) {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.72), ps2Mat({ color: 0x18181c }));
-        seat.position.y = 0.56; seat.castShadow = true;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.25, 0.14), ps2Mat({ color: 0x18181c }));
-        back.position.set(0, 1.2, -0.3); back.castShadow = true;
-        const neon = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.28, 0.08), ps2Mat({ color: 0xff4500, emissive: 0x882200 }));
-        neon.position.set(0, 1.2, -0.34);
-        prop.add(seat, back, neon);
       } else {
         const stand = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 0.65), ps2Mat({ color: 0x4e3928 }));
         stand.position.y = 0.275; stand.castShadow = true;
@@ -601,25 +557,22 @@
       return env;
     }
 
-    // -----------------------------------------------------------------------
-    // Cutscene Orchestration
-    // -----------------------------------------------------------------------
     let state = null;
 
     window.initScene = (config) => {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
 
-      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4258, 0.9);
-      const sun = new THREE.DirectionalLight(0xfff5e0, 1.6);
+      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3b4258, 0.95);
+      const sun = new THREE.DirectionalLight(0xfff5e0, 1.55);
       sun.position.set(3.8, 7.5, 5.2);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 1;
-      sun.shadow.camera.far = 24;
-      sun.shadow.camera.left = -5;
-      sun.shadow.camera.right = 5;
-      sun.shadow.camera.top = 5;
-      sun.shadow.camera.bottom = -5;
+      sun.shadow.camera.far = 26;
+      sun.shadow.camera.left = -6;
+      sun.shadow.camera.right = 6;
+      sun.shadow.camera.top = 6;
+      sun.shadow.camera.bottom = -6;
       sun.shadow.bias = -0.001;
       const rim = new THREE.DirectionalLight(0x88b4ff, 0.45);
       rim.position.set(-4.0, 3.0, -4.0);
@@ -635,18 +588,18 @@
       };
 
       if (config.clipNum === 1) {
-        chars.LUCIA.root.position.set(-0.66, 0, 0.24);
-        chars.LUCIA.root.rotation.y = 0.55;
-        chars.DANTE.root.position.set(0.66, 0, 0.16);
-        chars.DANTE.root.rotation.y = -0.55;
+        chars.LUCIA.root.position.set(-0.68, 0, 0.22);
+        chars.LUCIA.root.rotation.y = 0.48;
+        chars.DANTE.root.position.set(0.68, 0, 0.14);
+        chars.DANTE.root.rotation.y = -0.48;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.ROCCO.root.position.set(-0.82, 0, 0.28);
-        chars.ROCCO.root.rotation.y = 0.58;
+        chars.ROCCO.root.position.set(-0.85, 0, 0.28);
+        chars.ROCCO.root.rotation.y = 0.50;
         chars.DANTE.root.position.set(0.02, 0, 0.08);
-        chars.DANTE.root.rotation.y = -0.15;
+        chars.DANTE.root.rotation.y = -0.10;
         chars.LUCIA.root.position.set(0.88, 0, 0.28);
-        chars.LUCIA.root.rotation.y = -0.65;
+        chars.LUCIA.root.rotation.y = -0.58;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -656,7 +609,7 @@
 
     window.renderAt = (t) => {
       if (!state) return;
-      const { config, chars, env } = state;
+      const { config, chars } = state;
       const shots = config.shots || [];
       let activeShot = shots[shots.length - 1];
       for (const s of shots) {
@@ -671,22 +624,20 @@
 
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
-        const talkWave = isSpeaking ? (0.3 + 0.7 * Math.abs(Math.sin(t * 22.0) * Math.cos(t * 8.1))) : 0.1;
-        c.mouth.scale.y = talkWave * 1.15;
+        const talkWave = isSpeaking ? (0.25 + 0.75 * Math.abs(Math.sin(t * 21.0) * Math.cos(t * 7.7))) : 0.06;
+        c.mouth.scale.y = talkWave;
 
-        // Blink every ~3.2s
         const blinkCycle = (t + name.length * 0.7) % 3.2;
-        const blink = blinkCycle > 3.04 ? 1.0 : 0.15;
+        const blink = blinkCycle > 3.04 ? 1.0 : 0.1;
         c.lidL.scale.y = blink;
         c.lidR.scale.y = blink;
 
         c.body.position.y = Math.sin(t * 2.0 + name.length) * 0.008;
-        c.headPivot.rotation.y = isSpeaking ? Math.sin(t * 3.1) * 0.08 : Math.sin(t * 1.1) * 0.03;
-        c.headPivot.rotation.x = isSpeaking ? Math.sin(t * 6.5) * 0.04 : 0;
+        c.headPivot.rotation.y = isSpeaking ? Math.sin(t * 3.1) * 0.07 : Math.sin(t * 1.1) * 0.025;
+        c.headPivot.rotation.x = isSpeaking ? Math.sin(t * 6.5) * 0.035 : 0;
 
         if (name === 'LUCIA') {
           if (config.clipNum === 2 && activeShot && activeShot.is_final) {
-            // Lucia facepalm with elbow bend!
             c.armR.shoulderPivot.rotation.x = -1.65;
             c.armR.shoulderPivot.rotation.z = 0.15;
             c.armR.elbowPivot.rotation.x = -1.45;
@@ -694,7 +645,6 @@
             c.armL.elbowPivot.rotation.x = -0.8;
             c.headPivot.rotation.x = 0.25;
           } else if (isSpeaking) {
-            // Animated pointing / exasperated elbow gesture
             c.armR.shoulderPivot.rotation.x = -1.15 + Math.sin(t * 9.0) * 0.16;
             c.armR.shoulderPivot.rotation.z = -0.15;
             c.armR.elbowPivot.rotation.x = -0.35;
@@ -720,7 +670,6 @@
             c.armR.elbowPivot.rotation.x = -0.3;
           }
         } else {
-          // Dante calm deadpan posture (arms folded/relaxed)
           c.armL.shoulderPivot.rotation.x = -0.18;
           c.armL.elbowPivot.rotation.x = -0.55;
           c.armR.shoulderPivot.rotation.x = -0.18;
@@ -730,21 +679,21 @@
 
       const spk = activeShot ? chars[activeShot.speaker] : chars.DANTE;
       const framing = activeShot ? activeShot.framing : 'wide';
-      const dolly = shotProgress * 0.12;
+      const dolly = shotProgress * 0.10;
 
       if (framing === 'closeup' && spk) {
         const dir = spk.root.position.x >= 0 ? -0.12 : 0.12;
-        camera.position.set(spk.root.position.x + dir, 1.72, 1.24 - dolly);
-        camera.lookAt(spk.root.position.x, 1.67, spk.root.position.z);
+        camera.position.set(spk.root.position.x + dir, 1.68, 1.48 - dolly);
+        camera.lookAt(spk.root.position.x, 1.58, spk.root.position.z);
       } else if (framing === 'medium' && spk) {
-        camera.position.set(spk.root.position.x * 0.65, 1.54, 2.05 - dolly);
-        camera.lookAt(spk.root.position.x * 0.8, 1.38, 0.0);
+        camera.position.set(spk.root.position.x * 0.6, 1.56, 2.35 - dolly);
+        camera.lookAt(spk.root.position.x * 0.75, 1.38, 0.0);
       } else if (framing === 'twoshot') {
-        camera.position.set(0, 1.54, 2.65 - dolly);
-        camera.lookAt(0, 1.36, 0);
+        camera.position.set(0, 1.56, 3.35 - dolly);
+        camera.lookAt(0, 1.34, 0);
       } else {
-        camera.position.set(0, 1.65, 3.65 - dolly * 1.4);
-        camera.lookAt(0, 1.24, -0.45);
+        camera.position.set(0, 1.85, 5.2 - dolly * 1.4);
+        camera.lookAt(0, 1.18, -0.85);
       }
 
       renderer.render(scene, camera);
