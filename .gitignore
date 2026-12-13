@@ -3,8 +3,16 @@
 config.env
 client_secret*.json
 *token*.json
+.trashed-*
+
+# Node modules for 3D renderer
+renderer/node_modules/
 
 # Build intermediates & large rendered videos
+episodes/*/clip1.mp4
+episodes/*/clip2.mp4
+episodes/*/clip*_audio.wav
+episodes/*/timeline.json
 episodes/*/ep-raw.mp4
 episodes/*/ep-ps2.mp4
 episodes/*/final.mp4
@@ -15,6 +23,3 @@ episodes/*/*.openai.srt
 # Python cache
 __pycache__/
 *.pyc
-
-# Android MediaStore trash/backup files (may contain secrets)
-.trashed-*

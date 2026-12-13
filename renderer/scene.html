@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PS2 Sitcom Renderer</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+    canvas { display: block; width: 480px; height: 854px; image-rendering: pixelated; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const W = 480;
+    const H = 854;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+    renderer.setSize(W, H, false);
+    renderer.setPixelRatio(1);
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 120);
+
+    function mat(color, opts = {}) {
+      return new THREE.MeshLambertMaterial({
+        color,
+        flatShading: true,
+        ...opts,
+      });
+    }
+
+    function box(w, h, d, color, opts = {}) {
+      return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, opts));
+    }
+
+    function cyl(rt, rb, h, seg, color) {
+      return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color));
+    }
+
+    function buildCharacter(kind) {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+
+      const skin = kind === 'DANTE' ? 0xc89d7c : kind === 'ROCCO' ? 0xe0b599 : 0xc68e68;
+      const topColor = kind === 'DANTE' ? 0x1a1a1d : kind === 'ROCCO' ? 0x1d7a3c : 0xe8dcc8;
+      const pantsColor = kind === 'DANTE' ? 0x2c2f36 : kind === 'ROCCO' ? 0x186632 : 0xe2d4bc;
+
+      // Legs
+      const legL = box(0.18, 0.78, 0.2, pantsColor);
+      legL.position.set(-0.13, 0.39, 0);
+      const legR = box(0.18, 0.78, 0.2, pantsColor);
+      legR.position.set(0.13, 0.39, 0);
+      body.add(legL, legR);
+
+      // Shoes
+      const shoeColor = kind === 'ROCCO' ? 0xf2f2f2 : 0x141414;
+      const shoeL = box(0.19, 0.1, 0.28, shoeColor);
+      shoeL.position.set(-0.13, 0.05, 0.04);
+      const shoeR = box(0.19, 0.1, 0.28, shoeColor);
+      shoeR.position.set(0.13, 0.05, 0.04);
+      body.add(shoeL, shoeR);
+
+      // Torso
+      const torsoW = kind === 'ROCCO' ? 0.56 : kind === 'LUCIA' ? 0.48 : 0.46;
+      const torso = box(torsoW, 0.68, 0.28, topColor);
+      torso.position.set(0, 1.12, 0);
+      body.add(torso);
+
+      if (kind === 'DANTE') {
+        const neck = cyl(0.09, 0.1, 0.14, 7, 0x141416);
+        neck.position.set(0, 1.5, 0);
+        body.add(neck);
+      } else if (kind === 'ROCCO') {
+        const tank = box(0.2, 0.44, 0.29, 0xf2f2f2);
+        tank.position.set(0, 1.22, 0.005);
+        const chain = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.015, 5, 10), mat(0xffc933));
+        chain.rotation.x = Math.PI / 2.4;
+        chain.position.set(0, 1.4, 0.12);
+        const stripeL = box(0.04, 0.68, 0.3, 0xf5f5f5);
+        stripeL.position.set(-0.24, 1.12, 0);
+        const stripeR = stripeL.clone();
+        stripeR.position.x = 0.24;
+        body.add(tank, chain, stripeL, stripeR);
+      } else if (kind === 'LUCIA') {
+        const inner = box(0.22, 0.52, 0.29, 0x161618);
+        inner.position.set(0, 1.18, 0.005);
+        body.add(inner);
+      }
+
+      // Articulated Arms (pivoting at shoulder)
+      const armLPivot = new THREE.Group();
+      armLPivot.position.set(-(torsoW / 2 + 0.08), 1.4, 0);
+      const armL = box(0.14, 0.54, 0.15, topColor);
+      armL.position.set(0, -0.24, 0);
+      const handL = box(0.12, 0.13, 0.12, skin);
+      handL.position.set(0, -0.54, 0);
+      armLPivot.add(armL, handL);
+
+      const armRPivot = new THREE.Group();
+      armRPivot.position.set(torsoW / 2 + 0.08, 1.4, 0);
+      const armR = box(0.14, 0.54, 0.15, topColor);
+      armR.position.set(0, -0.24, 0);
+      const handR = box(0.12, 0.13, 0.12, skin);
+      handR.position.set(0, -0.54, 0);
+      armRPivot.add(armR, handR);
+      body.add(armLPivot, armRPivot);
+
+      // Head group
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 1.62, 0);
+      body.add(headPivot);
+
+      const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.32), mat(skin));
+      cranium.position.set(0, 0.12, 0);
+      headPivot.add(cranium);
+
+      // Articulated lower jaw for PS2 lip-sync
+      const jaw = box(0.26, 0.11, 0.28, skin);
+      jaw.position.set(0, -0.05, 0.02);
+      headPivot.add(jaw);
+
+      // Dark mouth interior
+      const mouthGap = box(0.16, 0.05, 0.05, 0x2b0f12);
+      mouthGap.position.set(0, 0.01, 0.145);
+      headPivot.add(mouthGap);
+
+      // Eyes
+      const eyeL = box(0.055, 0.04, 0.03, 0x181818);
+      eyeL.position.set(-0.075, 0.14, 0.16);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.075;
+      headPivot.add(eyeL, eyeR);
+
+      // Hair & character accessories
+      if (kind === 'DANTE') {
+        const hair = box(0.34, 0.12, 0.35, 0x1b1b1e);
+        hair.position.set(0, 0.28, -0.01);
+        const streakL = box(0.05, 0.09, 0.28, 0x9aa0a6);
+        streakL.position.set(-0.15, 0.24, 0.01);
+        const streakR = streakL.clone();
+        streakR.position.x = 0.15;
+        const gL = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 5, 10), mat(0xcfd4da));
+        gL.position.set(-0.075, 0.14, 0.175);
+        const gR = gL.clone();
+        gR.position.x = 0.075;
+        const bridge = box(0.05, 0.012, 0.012, 0xcfd4da);
+        bridge.position.set(0, 0.145, 0.175);
+        headPivot.add(hair, streakL, streakR, gL, gR, bridge);
+      } else if (kind === 'ROCCO') {
+        const hairColor = 0xb83c1e;
+        for (let i = 0; i < 7; i++) {
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), mat(hairColor));
+          const a = (i / 6) * Math.PI - Math.PI / 2;
+          puff.position.set(Math.sin(a) * 0.13, 0.28 + (i % 2) * 0.03, -0.02 + Math.cos(a) * 0.05);
+          headPivot.add(puff);
+        }
+        const goatee = box(0.12, 0.1, 0.05, hairColor);
+        goatee.position.set(0, -0.06, 0.155);
+        headPivot.add(goatee);
+      } else if (kind === 'LUCIA') {
+        const hairTop = box(0.34, 0.12, 0.34, 0x141416);
+        hairTop.position.set(0, 0.28, -0.01);
+        const ponytail = cyl(0.07, 0.03, 0.34, 6, 0x141416);
+        ponytail.rotation.x = 0.45;
+        ponytail.position.set(0, 0.17, -0.24);
+        const hoopL = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.009, 5, 8), mat(0xffcf40));
+        hoopL.rotation.y = Math.PI / 2;
+        hoopL.position.set(-0.17, 0.07, 0.01);
+        const hoopR = hoopL.clone();
+        hoopR.position.x = 0.17;
+        headPivot.add(hairTop, ponytail, hoopL, hoopR);
+      }
+
+      return {
+        root,
+        body,
+        headPivot,
+        jaw,
+        armLPivot,
+        armRPivot,
+      };
+    }
+
+    function buildEnvironment(slug, locText) {
+      const env = new THREE.Group();
+      const lower = (slug + ' ' + locText).toLowerCase();
+      const isOutdoor = /arizona|desert|driveway|road|sidewalk|lot|curb|yard|deck|gas station/.test(lower);
+      const isDesert = /arizona|desert|road|lot/.test(lower);
+      const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
+
+      const skyColor = isDesert ? (isNight ? 0x2e233b : 0x5c9bd6) : isOutdoor ? (isNight ? 0x161c2e : 0x87b3d6) : (isNight ? 0x1c1c24 : 0xc8c0b4);
+      scene.background = new THREE.Color(skyColor);
+      scene.fog = new THREE.Fog(skyColor, 9, 28);
+
+      // Ground / Floor
+      const floorColor = isDesert ? 0xc29863 : isOutdoor ? 0x565a60 : 0x6b4f3a;
+      const floor = box(24, 0.2, 24, floorColor);
+      floor.position.set(0, -0.1, 0);
+      env.add(floor);
+
+      if (!isOutdoor) {
+        // Indoor PS2 room walls + baseboard + window
+        const wallColor = /kitchen|bathroom/.test(lower) ? 0xd2d8d0 : /podcast/.test(lower) ? 0x2b2d36 : 0xc9beaa;
+        const backWall = box(10, 4.5, 0.2, wallColor);
+        backWall.position.set(0, 2.25, -2.5);
+        const leftWall = box(0.2, 4.5, 10, wallColor);
+        leftWall.position.set(-4.2, 2.25, 0);
+        const rightWall = box(0.2, 4.5, 10, wallColor);
+        rightWall.position.set(4.2, 2.25, 0);
+        const winFrame = box(1.8, 1.3, 0.08, isNight ? 0x12192b : 0x7fb5e0);
+        winFrame.position.set(-2.0, 2.1, -2.38);
+        env.add(backWall, leftWall, rightWall, winFrame);
+      }
+
+      // Hero episode prop in center-back
+      const propGroup = new THREE.Group();
+      propGroup.position.set(0, 0, -1.35);
+      env.add(propGroup);
+
+      if (slug.includes('gaming-chair')) {
+        const base = cyl(0.35, 0.35, 0.08, 6, 0x1c1c20);
+        base.position.y = 0.04;
+        const seat = box(0.75, 0.14, 0.72, 0x18181c);
+        seat.position.y = 0.55;
+        const back = box(0.72, 1.25, 0.14, 0x18181c);
+        back.position.set(0, 1.18, -0.32);
+        const neon = box(0.76, 1.28, 0.1, 0xff4500);
+        neon.position.set(0, 1.18, -0.35);
+        propGroup.add(base, seat, back, neon);
+      } else if (slug.includes('arizona-boat')) {
+        const hull = box(1.4, 0.65, 3.0, 0xf2f2f2);
+        hull.position.set(0, 0.58, -0.4);
+        const stripe = box(1.44, 0.12, 2.9, 0x1b5ec9);
+        stripe.position.set(0, 0.66, -0.4);
+        const windshield = box(1.1, 0.35, 0.1, 0x3b6c94);
+        windshield.position.set(0, 1.05, 0.1);
+        const cactus = cyl(0.14, 0.16, 1.7, 6, 0x3d7a37);
+        cactus.position.set(-2.3, 0.85, -0.8);
+        propGroup.add(hull, stripe, windshield, cactus);
+      } else if (slug.includes('day-trader')) {
+        const desk = box(2.4, 0.1, 0.9, 0x4a3525);
+        desk.position.y = 0.78;
+        propGroup.add(desk);
+        for (let i = 0; i < 4; i++) {
+          const mon = box(0.5, 0.36, 0.05, 0x111622);
+          mon.position.set(-0.85 + i * 0.56, 1.05, -0.1);
+          propGroup.add(mon);
+        }
+      } else if (slug.includes('sink-fountain')) {
+        const counter = box(2.2, 0.9, 0.8, 0xc8c4bc);
+        counter.position.y = 0.45;
+        const faucet = cyl(0.03, 0.03, 0.35, 6, 0xaab0b6);
+        faucet.position.set(0, 1.05, 0);
+        const geyser = cyl(0.06, 0.12, 1.35, 7, 0x5bc8ff);
+        geyser.position.set(0, 1.7, 0.1);
+        geyser.name = 'animatedProp';
+        propGroup.add(counter, faucet, geyser);
+      } else if (slug.includes('music-fridge')) {
+        const fridge = box(1.0, 2.1, 0.9, 0x222630);
+        fridge.position.y = 1.05;
+        const glow = box(0.75, 1.6, 0.06, 0x2994ff);
+        glow.position.set(0, 1.08, 0.44);
+        glow.name = 'animatedProp';
+        propGroup.add(fridge, glow);
+      } else if (slug.includes('living-room-hoop')) {
+        const board = box(1.2, 0.85, 0.08, 0xf2f2f2);
+        board.position.set(0, 2.45, -0.8);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 5, 10), mat(0xff5a1f));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(0, 2.22, -0.55);
+        const ball = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), mat(0xd96218));
+        ball.position.set(0, 0.3, 0.3);
+        ball.name = 'animatedProp';
+        propGroup.add(board, rim, ball);
+      } else if (slug.includes('giant-chair')) {
+        const seat = box(2.0, 0.18, 1.6, 0x7a4e2a);
+        seat.position.set(0, 1.5, -0.9);
+        const back = box(2.0, 2.4, 0.18, 0x6b4322);
+        back.position.set(0, 2.7, -1.6);
+        const leg1 = box(0.22, 1.5, 0.22, 0x6b4322);
+        leg1.position.set(-0.8, 0.75, -0.2);
+        const leg2 = leg1.clone(); leg2.position.x = 0.8;
+        propGroup.add(seat, back, leg1, leg2);
+      } else if (slug.includes('hottub')) {
+        const tub = cyl(1.25, 1.15, 0.95, 8, 0x734928);
+        tub.position.y = 0.47;
+        const water = cyl(1.12, 1.12, 0.08, 8, 0x45b7e8);
+        water.position.y = 0.93;
+        water.name = 'animatedProp';
+        propGroup.add(tub, water);
+      } else {
+        // Generic sitcom TV / table / box prop
+        const stand = box(1.5, 0.5, 0.6, 0x4a3829);
+        stand.position.y = 0.25;
+        const screen = box(1.4, 0.85, 0.12, 0x16181f);
+        screen.position.set(0, 0.95, 0);
+        propGroup.add(stand, screen);
+      }
+
+      return env;
+    }
+
+    let state = null;
+
+    window.initScene = (config) => {
+      while (scene.children.length > 0) scene.remove(scene.children[0]);
+
+      const hemi = new THREE.HemisphereLight(0xfff5e4, 0x3b4052, 1.1);
+      const dir = new THREE.DirectionalLight(0xffffff, 1.25);
+      dir.position.set(3, 6, 4);
+      scene.add(hemi, dir);
+
+      const env = buildEnvironment(config.slug || '', config.location || '');
+      scene.add(env);
+
+      const chars = {
+        LUCIA: buildCharacter('LUCIA'),
+        DANTE: buildCharacter('DANTE'),
+        ROCCO: buildCharacter('ROCCO'),
+      };
+
+      if (config.clipNum === 1) {
+        chars.LUCIA.root.position.set(-0.78, 0, 0.15);
+        chars.LUCIA.root.rotation.y = 0.45;
+        chars.DANTE.root.position.set(0.75, 0, 0.1);
+        chars.DANTE.root.rotation.y = -0.45;
+        scene.add(chars.LUCIA.root, chars.DANTE.root);
+      } else {
+        chars.ROCCO.root.position.set(-0.92, 0, 0.2);
+        chars.ROCCO.root.rotation.y = 0.48;
+        chars.DANTE.root.position.set(0.05, 0, 0.05);
+        chars.DANTE.root.rotation.y = -0.15;
+        chars.LUCIA.root.position.set(1.05, 0, 0.25);
+        chars.LUCIA.root.rotation.y = -0.55;
+        scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
+      }
+
+      state = { config, chars, env };
+      renderer.render(scene, camera);
+    };
+
+    window.renderAt = (t) => {
+      if (!state) return;
+      const { config, chars, env } = state;
+      const shots = config.shots || [];
+      let activeShot = shots[shots.length - 1];
+      for (const s of shots) {
+        if (t >= s.shot_start && t <= s.shot_end) {
+          activeShot = s;
+          break;
+        }
+      }
+
+      // Reset poses + animate speaking jaw & idle sway
+      for (const [name, c] of Object.entries(chars)) {
+        const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
+        const jawOpen = isSpeaking ? Math.abs(Math.sin(t * 22.0)) * 0.065 + 0.01 : 0.0;
+        c.jaw.position.y = -0.05 - jawOpen;
+
+        c.body.position.y = Math.sin(t * 2.1 + name.length) * 0.012;
+        c.headPivot.rotation.y = isSpeaking ? Math.sin(t * 3.5) * 0.08 : 0;
+        c.headPivot.rotation.x = isSpeaking ? Math.sin(t * 7.0) * 0.04 : 0;
+
+        if (name === 'LUCIA') {
+          if (config.clipNum === 2 && activeShot && activeShot.is_final) {
+            // Lucia facepalm on punchline
+            c.armRPivot.rotation.x = -2.35;
+            c.armRPivot.rotation.z = 0.4;
+            c.headPivot.rotation.x = 0.25;
+          } else if (isSpeaking) {
+            c.armRPivot.rotation.x = -1.2 + Math.sin(t * 9) * 0.15;
+            c.armRPivot.rotation.z = -0.15;
+          } else {
+            c.armRPivot.rotation.x = -0.35;
+            c.armRPivot.rotation.z = 0;
+          }
+        } else if (name === 'ROCCO') {
+          c.armLPivot.rotation.x = isSpeaking ? -1.1 + Math.sin(t * 10) * 0.2 : -0.15;
+          c.armRPivot.rotation.x = isSpeaking ? -1.1 + Math.cos(t * 10) * 0.2 : -0.15;
+        } else {
+          // Dante stays deadpan
+          c.armLPivot.rotation.x = -0.1;
+          c.armRPivot.rotation.x = -0.1;
+        }
+      }
+
+      // Animate episode prop if present
+      const anim = env.getObjectByName('animatedProp');
+      if (anim) {
+        if (config.slug.includes('hoop')) {
+          anim.position.y = 0.2 + Math.abs(Math.sin(t * 4.5)) * 1.1;
+        } else if (config.slug.includes('fridge')) {
+          const s = 1 + Math.sin(t * 12) * 0.06;
+          anim.scale.set(s, 1, 1);
+        } else {
+          anim.scale.y = 0.85 + Math.sin(t * 8) * 0.15;
+        }
+      }
+
+      // Camera framing per shot
+      const spk = activeShot ? chars[activeShot.speaker] : chars.DANTE;
+      const framing = activeShot ? activeShot.framing : 'wide';
+      if (framing === 'closeup' && spk) {
+        camera.position.set(spk.root.position.x * 0.85, 1.72, 1.45);
+        camera.lookAt(spk.root.position.x, 1.66, 0.1);
+      } else if (framing === 'medium' && spk) {
+        camera.position.set(spk.root.position.x * 0.7, 1.52, 2.25);
+        camera.lookAt(spk.root.position.x * 0.8, 1.35, 0.0);
+      } else if (framing === 'twoshot') {
+        camera.position.set(0, 1.55, 2.85);
+        camera.lookAt(0, 1.32, 0);
+      } else {
+        camera.position.set(0, 1.65, 3.75);
+        camera.lookAt(0, 1.25, -0.35);
+      }
+
+      renderer.render(scene, camera);
+    };
+  </script>
+</body>
+</html>

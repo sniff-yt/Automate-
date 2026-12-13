@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       episode:
-        description: "Episode slug (e.g. 03-arizona-boat) or 'all'"
+        description: "Episode slug (e.g. 03-arizona-boat), 'next', or 'all'"
         required: true
-        default: "all"
+        default: "next"
       generate:
-        description: "Generate missing cast/location/clips via GEMINI_API_KEY or FAL_KEY"
+        description: "Render 3D PS2 clips + free TTS voices automatically"
         type: boolean
-        default: false
+        default: true
       upload_youtube:
         description: "Upload rendered final.mp4 to YouTube Shorts"
         type: boolean
@@ -23,12 +23,8 @@ on:
           - unlisted
           - public
         default: private
-  push:
-    paths:
-      - "episodes/*/clip1.mp4"
-      - "episodes/*/clip2.mp4"
   schedule:
-    # Daily at 14:00 UTC (renders any ready episodes; uploads only if YouTube secrets exist)
+    # Daily at 14:00 UTC: auto-renders next un-uploaded episode and posts to YouTube Shorts
     - cron: "0 14 * * *"
 
 jobs:
@@ -41,35 +37,44 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python & Node.js
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install ffmpeg & faster-whisper
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg, TTS, and subtitle tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
-          pip install --no-cache-dir faster-whisper
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+          pip install --no-cache-dir edge-tts
 
-      - name: Run PS2 sitcom pipeline
+      - name: Install Three.js & Playwright Chromium
+        working-directory: renderer
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install chromium --with-deps
+
+      - name: Render PS2 3D episode & upload to YouTube Shorts
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FAL_KEY: ${{ secrets.FAL_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ inputs.privacy || 'private' }}
         run: |
-          ARGS=""
-          if [ "${{ inputs.episode }}" = "" ] || [ "${{ inputs.episode }}" = "all" ]; then
+          EP="${{ inputs.episode }}"
+          if [ -z "$EP" ] || [ "$EP" = "next" ]; then
+            ARGS="--next"
+          elif [ "$EP" = "all" ]; then
             ARGS="--batch"
           else
-            ARGS="${{ inputs.episode }}"
+            ARGS="$EP"
           fi
 
-          if [ "${{ inputs.generate }}" = "true" ]; then
+          if [ "${{ inputs.generate }}" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             ARGS="$ARGS --generate"
           fi
 
@@ -92,7 +97,7 @@ jobs:
             episodes/*/youtube_uploaded.json
           if-no-files-found: ignore
 
-      - name: Commit upload markers back to repo
+      - name: Commit YouTube upload markers back to repo
         if: ${{ github.event_name != 'pull_request' }}
         run: |
           git config user.name "github-actions[bot]"
