@@ -24,3 +24,4 @@ episodes/*/*.openai.srt
 __pycache__/
 *.pyc
 episodes/*/prop.glb
+episodes/cc0_props_gallery.png

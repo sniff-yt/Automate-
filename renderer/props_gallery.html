@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1280px; height: 960px; overflow: hidden; background: #181c26; font-family: "DejaVu Sans", sans-serif; }
+    canvas { display: block; width: 1280px; height: 960px; position: absolute; inset: 0; }
+    #labels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 320px); grid-template-rows: repeat(3, 320px); pointer-events: none; }
+    .cell { position: relative; border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px; }
+    .title-cell { justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #22293a, #151924); color: #ffd400; padding: 24px; }
+    .title-cell h1 { font-size: 26px; margin-bottom: 10px; letter-spacing: 0.5px; }
+    .title-cell p { font-size: 14px; color: #c7d0e2; line-height: 1.5; }
+    .badge { align-self: flex-start; background: rgba(0,0,0,0.72); color: #ffd400; font-weight: 700; font-size: 15px; padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,212,0,0.35); }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c" width="1280" height="960"></canvas>
+  <div id="labels"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const PROPS = [
+      'boat.glb',
+      'cactus.glb',
+      'chair.glb',
+      'couch.glb',
+      'desk.glb',
+      'dog.glb',
+      'fridge.glb',
+      'horse.glb',
+      'house.glb',
+      'sink.glb',
+      'tv.glb',
+    ];
+
+    const canvas = document.getElementById('c');
+    const labels = document.getElementById('labels');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(1280, 960, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setScissorTest(true);
+
+    const loader = new GLTFLoader();
+    const loadGLB = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
+
+    const header = document.createElement('div');
+    header.className = 'cell title-cell';
+    header.innerHTML = '<h1>Bundled CC0 Props</h1><p>Quaternius low-poly fallback GLB library (11 assets in renderer/assets/)</p>';
+    labels.appendChild(header);
+
+    const cells = [];
+    for (let i = 0; i < PROPS.length; i++) {
+      const name = PROPS[i];
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.innerHTML = `<div class="badge">${name}</div>`;
+      labels.appendChild(div);
+
+      const s = new THREE.Scene();
+      s.background = new THREE.Color(0x283244);
+      s.add(new THREE.HemisphereLight(0xfff5e4, 0x3b4459, 1.25));
+      const key = new THREE.DirectionalLight(0xffffff, 1.5);
+      key.position.set(3, 5, 4);
+      s.add(key);
+      const rim = new THREE.DirectionalLight(0xaad0ff, 0.55);
+      rim.position.set(-4, 2, -3);
+      s.add(rim);
+
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(1.3, 20),
+        new THREE.MeshStandardMaterial({ color: 0x3b465c, roughness: 0.9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      s.add(floor);
+
+      const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+      cam.position.set(1.8, 1.35, 2.35);
+      cam.lookAt(0, 0.45, 0);
+
+      try {
+        const gltf = await loadGLB(`/assets/${name}`);
+        const obj = gltf.scene;
+        obj.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(obj);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxD = Math.max(size.x, size.y, size.z, 0.001);
+        obj.scale.multiplyScalar(1.35 / maxD);
+        obj.updateMatrixWorld(true);
+        const box2 = new THREE.Box3().setFromObject(obj);
+        const c2 = new THREE.Vector3();
+        box2.getCenter(c2);
+        obj.position.set(-c2.x, -box2.min.y, -c2.z);
+        obj.rotation.y = 0.55;
+        obj.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach((m) => { if (m && typeof m.roughness === 'number') m.roughness = 0.85; });
+          }
+        });
+        s.add(obj);
+      } catch (e) {
+        console.warn('Gallery asset failed:', name, e);
+      }
+
+      const idx = i + 1;
+      const col = idx % 4;
+      const row = Math.floor(idx / 4);
+      cells.push({ scene: s, cam, col, row });
+    }
+
+    renderer.setScissor(0, 640, 320, 320);
+    renderer.setViewport(0, 640, 320, 320);
+    renderer.setClearColor(0x181c26);
+    renderer.clear();
+
+    for (const c of cells) {
+      const x = c.col * 320;
+      const y = 960 - (c.row + 1) * 320;
+      renderer.setScissor(x, y, 320, 320);
+      renderer.setViewport(x, y, 320, 320);
+      renderer.render(c.scene, c.cam);
+    }
+
+    window.GALLERY_DONE = true;
+  </script>
+</body>
+</html>

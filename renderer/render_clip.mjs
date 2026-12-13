@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Render clip1.mp4 and clip2.mp4 for an episode using Three.js GLTFLoader + Playwright + ffmpeg.
- * Usage: node render_clip.mjs <episode_dir>
+ * Render clip1.mp4 and clip2.mp4 for an episode, or --gallery <out.png> for CC0 prop showcase.
+ * Usage:
+ *   node render_clip.mjs <episode_dir>
+ *   node render_clip.mjs --gallery <out_png>
  */
 
 import http from 'node:http';
@@ -22,18 +24,18 @@ const MIME = {
   '.gltf': 'model/gltf+json',
 };
 
-function startStaticServer(rootDir, epDir) {
+function startStaticServer(rootDir, epDir, pageName = 'scene.html') {
   const server = http.createServer((req, res) => {
     const cleanUrl = (req.url || '/').split('?')[0];
     let filePath;
-    if (cleanUrl.startsWith('/episode/')) {
+    if (cleanUrl.startsWith('/episode/') && epDir) {
       const relEp = cleanUrl.slice('/episode/'.length);
       filePath = path.resolve(epDir, relEp);
       if (!filePath.startsWith(epDir)) {
         res.writeHead(403); res.end('Forbidden'); return;
       }
     } else {
-      const rel = cleanUrl === '/' ? 'scene.html' : cleanUrl.replace(/^\/+/, '');
+      const rel = cleanUrl === '/' ? pageName : cleanUrl.replace(/^\/+/, '');
       filePath = path.resolve(rootDir, rel);
       if (!filePath.startsWith(rootDir)) {
         res.writeHead(403); res.end('Forbidden'); return;
@@ -53,7 +55,7 @@ function startStaticServer(rootDir, epDir) {
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
-      resolve({ server, url: `http://127.0.0.1:${addr.port}/scene.html` });
+      resolve({ server, url: `http://127.0.0.1:${addr.port}/${pageName}` });
     });
   });
 }
@@ -118,24 +120,38 @@ async function renderClip(page, epDir, timeline, clipNum, hasCustomProp) {
 }
 
 async function main() {
-  const epDir = path.resolve(process.argv[2] || '');
-  if (!epDir || !fs.existsSync(path.join(epDir, 'timeline.json'))) {
-    throw new Error('Usage: node render_clip.mjs <episode_dir_with_timeline.json>');
+  const isGallery = process.argv[2] === '--gallery';
+  const epDir = isGallery ? null : path.resolve(process.argv[2] || '');
+  const outGallery = isGallery ? path.resolve(process.argv[3] || 'cc0_props_gallery.png') : null;
+
+  if (!isGallery && (!epDir || !fs.existsSync(path.join(epDir, 'timeline.json')))) {
+    throw new Error('Usage: node render_clip.mjs <episode_dir> | --gallery <out.png>');
   }
-  const timeline = JSON.parse(fs.readFileSync(path.join(epDir, 'timeline.json'), 'utf-8'));
-  const hasCustomProp = fs.existsSync(path.join(epDir, 'prop.glb'));
-  const { server, url } = await startStaticServer(__dirname, epDir);
+
+  const pageName = isGallery ? 'props_gallery.html' : 'scene.html';
+  const { server, url } = await startStaticServer(__dirname, epDir, pageName);
   const browser = await chromium.launch({
     headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
 
   try {
-    const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+    const viewport = isGallery ? { width: 1280, height: 960 } : { width: 720, height: 1280 };
+    const page = await browser.newPage({ viewport });
     page.on('pageerror', (err) => console.error('[pageerror]', err));
     await page.goto(url, { waitUntil: 'networkidle' });
-    await renderClip(page, epDir, timeline, 1, hasCustomProp);
-    await renderClip(page, epDir, timeline, 2, hasCustomProp);
+
+    if (isGallery) {
+      await page.waitForFunction(() => window.GALLERY_DONE === true, { timeout: 60000 });
+      fs.mkdirSync(path.dirname(outGallery), { recursive: true });
+      await page.screenshot({ path: outGallery, type: 'png' });
+      console.log(`wrote ${outGallery}`);
+    } else {
+      const timeline = JSON.parse(fs.readFileSync(path.join(epDir, 'timeline.json'), 'utf-8'));
+      const hasCustomProp = fs.existsSync(path.join(epDir, 'prop.glb'));
+      await renderClip(page, epDir, timeline, 1, hasCustomProp);
+      await renderClip(page, epDir, timeline, 2, hasCustomProp);
+    }
   } finally {
     await browser.close();
     server.close();

@@ -12,9 +12,13 @@ on:
         type: boolean
         default: true
       use_hunyuan3d:
-        description: "Generate custom 3D prop via Hugging Face Hunyuan3D-2 (falls back to CC0 GLB props)"
+        description: "Generate custom 3D prop via HF AI models (FLUX+Hunyuan3D-2/TRELLIS/Shap-E, fallback CC0)"
         type: boolean
         default: true
+      render_gallery:
+        description: "Also render CC0 props contact sheet (episodes/cc0_props_gallery.png)"
+        type: boolean
+        default: false
       upload_youtube:
         description: "Upload rendered final.mp4 to YouTube Shorts"
         type: boolean
@@ -106,6 +110,10 @@ jobs:
 
           python3 scripts/pipeline.py $ARGS
 
+      - name: Render CC0 props contact sheet (optional)
+        if: ${{ inputs.render_gallery == true }}
+        run: node renderer/render_clip.mjs --gallery episodes/cc0_props_gallery.png
+
       - name: Upload rendered videos as workflow artifacts
         uses: actions/upload-artifact@v4
         if: always()
@@ -115,6 +123,7 @@ jobs:
             episodes/*/final.mp4
             episodes/*/ep.srt
             episodes/*/youtube_uploaded.json
+            episodes/cc0_props_gallery.png
           if-no-files-found: ignore
 
       - name: Commit AI episodes & upload markers back to repo
