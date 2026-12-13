@@ -105,6 +105,8 @@
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach((m) => {
             if (!m) return;
+            m.roughness = 0.88;
+            m.metalness = 0.02;
             const n = (m.name || '').toLowerCase();
             if (kind === 'DANTE') {
               if (n.includes('suit')) m.color.setHex(0x1f2126);
@@ -121,9 +123,22 @@
             }
           });
         }
-        if (obj.isBone || obj.type === 'Bone' || obj.name) {
-          bones[obj.name] = obj;
-          restQuats[obj.name] = obj.quaternion.clone();
+        const regBone = (b) => {
+          if (!b || !b.name) return;
+          const k1 = b.name;
+          const k2 = b.name.replace(/[\._]/g, '').toLowerCase();
+          if (!bones[k1]) {
+            bones[k1] = b;
+            restQuats[k1] = b.quaternion.clone();
+          }
+          if (!bones[k2]) {
+            bones[k2] = b;
+            restQuats[k2] = b.quaternion.clone();
+          }
+        };
+        if (obj.isBone || obj.type === 'Bone') regBone(obj);
+        if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
+          obj.skeleton.bones.forEach(regBone);
         }
       });
 
@@ -264,8 +279,9 @@
     }
 
     function applyBoneDelta(charObj, boneName, rx, ry, rz) {
-      const b = charObj.bones[boneName];
-      const rq = charObj.restQuats[boneName];
+      const k = boneName.replace(/[\._]/g, '').toLowerCase();
+      const b = charObj.bones[boneName] || charObj.bones[k];
+      const rq = charObj.restQuats[boneName] || charObj.restQuats[k];
       if (!b || !rq) return;
       const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
       b.quaternion.copy(rq).multiply(dq);

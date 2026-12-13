@@ -132,6 +132,36 @@ def generate_story_with_ollama(model: str = "qwen2.5:1.5b") -> Path:
     return ep_dir
 
 
+def _make_gradio_client(space_id: str, hf_token: str | None):
+    import inspect
+    from gradio_client import Client  # type: ignore
+
+    params = inspect.signature(Client.__init__).parameters
+    kwargs: dict = {}
+    if "httpx_kwargs" in params:
+        kwargs["httpx_kwargs"] = {"timeout": None}
+    if hf_token:
+        if "token" in params:
+            kwargs["token"] = hf_token
+        elif "hf_token" in params:
+            kwargs["hf_token"] = hf_token
+    return Client(space_id, **kwargs)
+
+
+def _extract_glb_path(result: object) -> Path | None:
+    items = result if isinstance(result, (list, tuple)) else [result]
+    for item in items:
+        cand = item.get("value") if isinstance(item, dict) and "value" in item else item
+        if isinstance(cand, str) and cand.lower().endswith(".glb"):
+            p = Path(cand)
+            if p.exists() and p.stat().st_size > 1000:
+                return p
+    first = items[0]
+    cand = first.get("value") if isinstance(first, dict) and "value" in first else str(first)
+    p = Path(cand)
+    return p if p.exists() and p.stat().st_size > 1000 else None
+
+
 def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
     out_glb = ep_dir / "prop.glb"
     if out_glb.exists():
@@ -141,23 +171,17 @@ def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
     caption = manifest.get("prop_prompt") or infer_prop_prompt(manifest)
 
     try:
-        from gradio_client import Client  # type: ignore
+        import gradio_client  # type: ignore  # noqa: F401
     except ImportError:
         print("[warn] gradio_client not installed; using bundled CC0 prop fallback.")
         return None
 
     hf_token = os.environ.get("HF_TOKEN", "").strip() or None
-    print(f"[hunyuan3d-2] Generating 3D prop.glb for '{caption}'...")
+
+    # 1. Primary AI 3D model: Tencent Hunyuan3D-2 (direct text -> .glb, infinite timeout)
+    print(f"[hunyuan3d-2] Generating 3D prop.glb for '{caption}' (no timeout)...")
     try:
-        import inspect
-        params = inspect.signature(Client.__init__).parameters
-        kwargs = {}
-        if hf_token:
-            if "token" in params:
-                kwargs["token"] = hf_token
-            elif "hf_token" in params:
-                kwargs["hf_token"] = hf_token
-        client = Client("tencent/Hunyuan3D-2", **kwargs)
+        client = _make_gradio_client("tencent/Hunyuan3D-2", hf_token)
         result = client.predict(
             caption=caption,
             steps=20,
@@ -167,15 +191,52 @@ def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
             randomize_seed=True,
             api_name="/shape_generation",
         )
-        # First return item is File dict or path to .glb
-        first = result[0] if isinstance(result, (list, tuple)) else result
-        src_path = Path(first["value"] if isinstance(first, dict) and "value" in first else str(first))
-        if src_path.exists() and src_path.stat().st_size > 1000:
+        src_path = _extract_glb_path(result)
+        if src_path:
             shutil.copyfile(src_path, out_glb)
             print(f"[hunyuan3d-2] saved {out_glb} ({out_glb.stat().st_size} bytes)")
             return out_glb
     except Exception as exc:  # noqa: BLE001
-        print(f"[warn] Hunyuan3D-2 skipped ({exc}); using bundled CC0 prop fallback.")
+        print(f"[warn] Hunyuan3D-2 failed ({exc}); trying Flux-TRELLIS fallback...")
+
+    # 2. Fallback AI 3D model: gokaygokay/Flux-TRELLIS (Flux image -> TRELLIS .glb)
+    try:
+        from gradio_client import handle_file  # type: ignore
+
+        client = _make_gradio_client("gokaygokay/Flux-TRELLIS", hf_token)
+        client.predict(api_name="/start_session")
+        img_res = client.predict(
+            prompt=f"{caption}, isolated single object centered on plain white studio background",
+            seed=0,
+            randomize_seed=True,
+            width=768,
+            height=768,
+            guidance_scale=3.5,
+            api_name="/generate_flux_image",
+        )
+        img_path = img_res["value"] if isinstance(img_res, dict) and "value" in img_res else str(img_res)
+        client.predict(
+            image=handle_file(img_path),
+            seed=0,
+            ss_guidance_strength=7.5,
+            ss_sampling_steps=12,
+            slat_guidance_strength=3.0,
+            slat_sampling_steps=12,
+            api_name="/image_to_3d",
+        )
+        glb_res = client.predict(
+            mesh_simplify=0.95,
+            texture_size=1024,
+            api_name="/extract_glb",
+        )
+        src_path = _extract_glb_path(glb_res)
+        if src_path:
+            shutil.copyfile(src_path, out_glb)
+            print(f"[flux-trellis] saved {out_glb} ({out_glb.stat().st_size} bytes)")
+            return out_glb
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Flux-TRELLIS failed ({exc}); using bundled CC0 prop fallback.")
+
     return None
 
 
