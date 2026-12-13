@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The suburban school pickup curb at afternoon, bright overcast sky of @Image4. orange traffic cones along the curb, parked minivans in the background, and a brown horse tied to a lamppost. Background: the brown horse flicking its tail slowly.
+
+SHOTS
+[0-3s] Medium: ROCCO runs up wearing cowboy boots over his tracksuit and says: "Bro. How much horsepower?!"
+[3-6s] Close-up: DANTE deadpans without blinking and says: "Mm. One."
+[6-10s] Two-shot: ROCCO pets the horse with starry eyes and says: "She's a beauty."
+[10-15s] Wide: DANTE mounts the saddle while Lucia walks home alone and says: "Mm. Saddle up." Cut to black.
+
+AUDIO
+horse snorting, distant school bell, passing minivan engines. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

@@ -1,0 +1,22 @@
+15-second vertical scene, 5 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- LUCIA = @Image1. Same face, hair and outfit as the reference: oversized cream blazer, black top, cream trousers, gold hoops, high black ponytail. Grounded, logical, visibly losing patience in real time. Voice: sharp, fast, exasperated American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+Keep everyone consistent in every shot.
+
+SETTING
+The modern kitchen at night, cool blue light glowing from a tall dark refrigerator of @Image3. a completely empty fridge interior with glowing speaker grilles and an ice tray. Background: faint blue LED light pulsing on the fridge door.
+
+SHOTS
+[0-3s] Close-up: LUCIA opens the fridge door to reveal zero food and says: "This fridge doesn't even get cold?!"
+[3-5s] Close-up: DANTE nods slowly to an invisible beat and says: "Mm. Great bass though."
+[5-9s] Two-shot: LUCIA points at the warm milk carton and says: "The milk is seventy degrees!"
+[9-12s] Close-up: DANTE places a hand on the fridge door and says: "Mm. Feel the subwoofer."
+[12-15s] Medium: LUCIA slams the door shut in disbelief and says: "We need groceries!" Cut to black.
+
+AUDIO
+electronic bass beat, fridge compressor hum, kitchen silence. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

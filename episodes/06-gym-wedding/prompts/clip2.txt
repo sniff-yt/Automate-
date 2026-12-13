@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The kitchen dining table covered in wedding seating charts at night, warm pendant light of @Image4. a white wedding binder, pink place cards, and a giant chalk-dusted protein tub on the table. Background: overhead pendant lamp swaying gently.
+
+SHOTS
+[0-3s] Medium: ROCCO walks in flexing in his green tracksuit and says: "Bro. Are we doing a group flex?"
+[3-6s] Close-up: DANTE nods once with total seriousness and says: "Mm. During the vows."
+[6-10s] Two-shot: ROCCO puts a hand over his heart and says: "I love this family."
+[10-15s] Wide: DANTE fist-bumps Rocco while Lucia closes the binder forever and says: "Mm. Bring the chalk." Cut to black.
+
+AUDIO
+paper rustling, refrigerator hum, distant city siren. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

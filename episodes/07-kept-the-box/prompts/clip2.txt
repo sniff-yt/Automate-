@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The tidy living room with hardwood floor at afternoon, soft daylight through curtains of @Image4. a small store receipt on the coffee table and a massive empty cardboard box sitting proudly on the rug. Background: curtain edge fluttering gently by the window.
+
+SHOTS
+[0-3s] Medium: ROCCO steps in and taps the box walls and says: "Bro. Double-walled corrugated?"
+[3-6s] Close-up: DANTE nods approvingly and says: "Mm. Good structural integrity."
+[6-10s] Two-shot: ROCCO crawls halfway inside, amazed and says: "It's bigger than my studio."
+[10-15s] Wide: DANTE closes the flaps over Rocco while Lucia rubs her eyes and says: "Mm. Rent is twelve hundred." Cut to black.
+
+AUDIO
+cardboard creaking, clock ticking, distant traffic. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

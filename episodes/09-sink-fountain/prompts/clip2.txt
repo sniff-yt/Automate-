@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The tiled apartment kitchen at evening, bright overhead light of @Image4. a wrench on the wet floor, towels everywhere, and a steady vertical geyser of water shooting from the kitchen sink. Background: water spraying continuously upward from the sink faucet.
+
+SHOTS
+[0-3s] Medium: ROCCO walks in holding a tiny paper umbrella and says: "Bro. You built a water feature?!"
+[3-6s] Close-up: DANTE nods with zen calm and says: "Mm. Good feng shui."
+[6-10s] Two-shot: ROCCO tosses a coin into the sink and says: "I made a wish."
+[10-15s] Wide: DANTE tosses a coin too while Lucia stares straight into the camera and says: "Mm. It's already working." Cut to black.
+
+AUDIO
+loud spraying water, water splashing on tile, pipes rattling. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

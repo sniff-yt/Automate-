@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The quiet suburban sidewalk at afternoon, sunny suburban trees of @Image4. a wobbly wooden lemonade stand made of scrap planks, a plastic pitcher, and a handmade cardboard sign with no letters. Background: tree leaves rustling lightly above the stand.
+
+SHOTS
+[0-3s] Medium: ROCCO walks up wearing a crooked paper visor and says: "Bro. Did we secure twenty percent?!"
+[3-6s] Close-up: DANTE nods slowly, holding his tiny cup and says: "Mm. Preferred shares."
+[6-10s] Two-shot: ROCCO looks toward the empty street, hyped and says: "I smell a franchise."
+[10-15s] Wide: DANTE pours Rocco a cup while Lucia sits on the curb in defeat and says: "Mm. Going public Friday." Cut to black.
+
+AUDIO
+suburban birds, ice clinking in pitcher, distant passing car. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

@@ -1,0 +1,20 @@
+# Secrets & credentials (NEVER commit)
+.env
+config.env
+client_secret*.json
+*token*.json
+
+# Build intermediates & large rendered videos
+episodes/*/ep-raw.mp4
+episodes/*/ep-ps2.mp4
+episodes/*/final.mp4
+episodes/*/ep.srt
+episodes/*/*.tmp.wav
+episodes/*/*.openai.srt
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Android MediaStore trash/backup files (may contain secrets)
+.trashed-*

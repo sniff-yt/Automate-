@@ -1,0 +1,104 @@
+name: PS2 Sitcom Render & YouTube Shorts
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode slug (e.g. 03-arizona-boat) or 'all'"
+        required: true
+        default: "all"
+      generate:
+        description: "Generate missing cast/location/clips via GEMINI_API_KEY or FAL_KEY"
+        type: boolean
+        default: false
+      upload_youtube:
+        description: "Upload rendered final.mp4 to YouTube Shorts"
+        type: boolean
+        default: false
+      privacy:
+        description: "YouTube privacy status"
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
+        default: private
+  push:
+    paths:
+      - "episodes/*/clip1.mp4"
+      - "episodes/*/clip2.mp4"
+  schedule:
+    # Daily at 14:00 UTC (renders any ready episodes; uploads only if YouTube secrets exist)
+    - cron: "0 14 * * *"
+
+jobs:
+  render-and-post:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg & faster-whisper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install --no-cache-dir faster-whisper
+
+      - name: Run PS2 sitcom pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || 'private' }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.episode }}" = "" ] || [ "${{ inputs.episode }}" = "all" ]; then
+            ARGS="--batch"
+          else
+            ARGS="${{ inputs.episode }}"
+          fi
+
+          if [ "${{ inputs.generate }}" = "true" ]; then
+            ARGS="$ARGS --generate"
+          fi
+
+          if [ "${{ inputs.upload_youtube }}" = "true" ]; then
+            ARGS="$ARGS --upload --privacy ${YOUTUBE_PRIVACY}"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ -n "${YOUTUBE_REFRESH_TOKEN}" ]; then
+            ARGS="$ARGS --upload --privacy ${YOUTUBE_PRIVACY}"
+          fi
+
+          python3 scripts/pipeline.py $ARGS
+
+      - name: Upload rendered videos as workflow artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ps2-sitcom-outputs
+          path: |
+            episodes/*/final.mp4
+            episodes/*/ep.srt
+            episodes/*/youtube_uploaded.json
+          if-no-files-found: ignore
+
+      - name: Commit upload markers back to repo
+        if: ${{ github.event_name != 'pull_request' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add episodes/*/youtube_uploaded.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: record YouTube Short upload metadata"
+            git push
+          fi

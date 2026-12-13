@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The cramped apartment living room at night, dim blue TV glow of @Image4. zero sofa, replaced by three giant black leather robotic massage chairs crammed side by side in a row. Background: chair footrests slowly rising and lowering in sync.
+
+SHOTS
+[0-3s] Medium: ROCCO climbs over a chair back into seat three and says: "Bro. Does it squeeze the calves?!"
+[3-6s] Close-up: DANTE nods slowly as his shoulders vibrate and says: "Mm. Deep tissue."
+[6-10s] Two-shot: ROCCO closes his eyes in pure bliss and says: "I'm never standing up again."
+[10-15s] Wide: DANTE turns on seat one for Lucia while she turns around and leaves and says: "Mm. Seat two is yours." Cut to black.
+
+AUDIO
+mechanical motor hum, leather creaking, low air-compressor hiss. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

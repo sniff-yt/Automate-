@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The bright apartment kitchen counter at afternoon, soft daylight of @Image4. a white plastic router on the counter, a roll of paper towels, and clear plastic wrap around Dante's forearm. Background: blinking green light on the router in the background.
+
+SHOTS
+[0-3s] Medium: ROCCO walks in holding his phone up and says: "Bro. Let me scan your arm."
+[3-6s] Close-up: DANTE holds his forearm out flat and says: "Mm. Five bars."
+[6-10s] Two-shot: ROCCO gasps as his phone connects and says: "It actually worked!"
+[10-15s] Wide: DANTE shakes Rocco's hand while Lucia unplugs the router and says: "Mm. Human hotspot." Cut to black.
+
+AUDIO
+fridge hum, coffee maker drip, distant street noise. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The small tropical hotel lobby with palm plants at afternoon, sunny glass doors of @Image4. two rolling suitcases, a bright red push lawnmower parked by the front desk, and a wooden check-in counter. Background: palm fronds swaying outside the glass lobby doors.
+
+SHOTS
+[0-3s] Medium: ROCCO walks through the lobby doors in a floral shirt and says: "Bro. You brought the Honda?!"
+[3-6s] Close-up: DANTE pats the mower engine and says: "Mm. Never leave family."
+[6-10s] Two-shot: ROCCO wipes a tear, nodding proudly and says: "The grass here needs us."
+[10-15s] Wide: DANTE pushes the mower toward the pool while Lucia drops her bags and says: "Mm. Starting with hole nine." Cut to black.
+
+AUDIO
+lobby fountain trickle, rolling suitcase wheels, muffled tropical birds. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

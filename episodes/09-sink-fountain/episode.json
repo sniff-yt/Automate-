@@ -1,0 +1,70 @@
+{
+  "slug": "09-sink-fountain",
+  "title": "The Sink Fountain",
+  "location": "tiled apartment kitchen at evening, bright overhead light",
+  "props": "a wrench on the wet floor, towels everywhere, and a steady vertical geyser of water shooting from the kitchen sink",
+  "caption": "I thought you fixed the sink?! \u2014 would you forgive this?",
+  "youtube_title": "The Sink Fountain \u2014 \"Mm. Upgraded it.\" #Shorts",
+  "youtube_description": "I thought you fixed the sink?! Would you forgive this?\n\nEpisode: The Sink Fountain\nCast: Dante (\"Mm.\"), Rocco, Lucia\n\n#Shorts #PS2 #AISitcom #Comedy #RetroGaming #LowPoly #3DAnimation",
+  "youtube_tags": [
+    "Shorts",
+    "PS2",
+    "AISitcom",
+    "Comedy",
+    "RetroGaming",
+    "LowPoly",
+    "3DAnimation",
+    "ps2 cutscene",
+    "sitcom",
+    "ai video"
+  ],
+  "clip1_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "LUCIA",
+      "text": "I thought you fixed the sink?!"
+    },
+    {
+      "time": "3-5s",
+      "speaker": "DANTE",
+      "text": "Mm. Upgraded it."
+    },
+    {
+      "time": "5-9s",
+      "speaker": "LUCIA",
+      "text": "There is a fountain in our kitchen!"
+    },
+    {
+      "time": "9-12s",
+      "speaker": "DANTE",
+      "text": "Mm. Very relaxing."
+    },
+    {
+      "time": "12-15s",
+      "speaker": "LUCIA",
+      "text": "The ceiling is dripping!"
+    }
+  ],
+  "clip2_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "ROCCO",
+      "text": "Bro. You built a water feature?!"
+    },
+    {
+      "time": "3-6s",
+      "speaker": "DANTE",
+      "text": "Mm. Good feng shui."
+    },
+    {
+      "time": "6-10s",
+      "speaker": "ROCCO",
+      "text": "I made a wish."
+    },
+    {
+      "time": "10-15s",
+      "speaker": "DANTE",
+      "text": "Mm. It's already working."
+    }
+  ]
+}

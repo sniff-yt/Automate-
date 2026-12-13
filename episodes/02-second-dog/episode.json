@@ -1,0 +1,70 @@
+{
+  "slug": "02-second-dog",
+  "title": "The Second Dog",
+  "location": "narrow apartment hallway and kitchenette at afternoon, warm window light",
+  "props": "two oversized dog bowls, a chewed sneaker on the rug, and a giant fluffy sheepdog sitting next to a smaller terrier",
+  "caption": "You adopted a second dog?! \u2014 would you forgive this?",
+  "youtube_title": "The Second Dog \u2014 \"Mm. The first one was lonely.\" #Shorts",
+  "youtube_description": "You adopted a second dog?! Would you forgive this?\n\nEpisode: The Second Dog\nCast: Dante (\"Mm.\"), Rocco, Lucia\n\n#Shorts #PS2 #AISitcom #Comedy #RetroGaming #LowPoly #3DAnimation",
+  "youtube_tags": [
+    "Shorts",
+    "PS2",
+    "AISitcom",
+    "Comedy",
+    "RetroGaming",
+    "LowPoly",
+    "3DAnimation",
+    "ps2 cutscene",
+    "sitcom",
+    "ai video"
+  ],
+  "clip1_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "LUCIA",
+      "text": "You adopted a second dog?!"
+    },
+    {
+      "time": "3-5s",
+      "speaker": "DANTE",
+      "text": "Mm. The first one was lonely."
+    },
+    {
+      "time": "5-9s",
+      "speaker": "LUCIA",
+      "text": "We live on the fourth floor!"
+    },
+    {
+      "time": "9-12s",
+      "speaker": "DANTE",
+      "text": "Mm. Good cardio."
+    },
+    {
+      "time": "12-15s",
+      "speaker": "LUCIA",
+      "text": "He's bigger than the sofa!"
+    }
+  ],
+  "clip2_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "ROCCO",
+      "text": "Bro. You got a wolf?!"
+    },
+    {
+      "time": "3-6s",
+      "speaker": "DANTE",
+      "text": "Mm. Emotional support."
+    },
+    {
+      "time": "6-10s",
+      "speaker": "ROCCO",
+      "text": "They look like brothers."
+    },
+    {
+      "time": "10-15s",
+      "speaker": "DANTE",
+      "text": "Mm. Now get a third."
+    }
+  ]
+}

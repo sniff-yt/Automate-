@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The wooden backyard deck at afternoon, cool overcast light of @Image4. a bubbling wooden hot tub on the deck, an open laptop balanced on a plastic stool, and a folded dress shirt on a railing. Background: steam rising steadily from the bubbling hot tub water.
+
+SHOTS
+[0-3s] Medium: ROCCO walks onto the deck holding two towels and says: "Bro. Did you ask for six figures?!"
+[3-6s] Close-up: DANTE gives a tiny nod from the bubbles and says: "Mm. Plus spa stipend."
+[6-10s] Two-shot: ROCCO whispers hyped from beside the tub and says: "Total alpha energy."
+[10-15s] Wide: DANTE turns up the bubbles while Lucia slams the laptop shut and says: "Mm. Cultural fit." Cut to black.
+
+AUDIO
+hot tub jets bubbling, distant backyard birds, soft water sloshing. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

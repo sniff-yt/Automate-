@@ -1,0 +1,22 @@
+15-second vertical scene, 5 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- LUCIA = @Image1. Same face, hair and outfit as the reference: oversized cream blazer, black top, cream trousers, gold hoops, high black ponytail. Grounded, logical, visibly losing patience in real time. Voice: sharp, fast, exasperated American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+Keep everyone consistent in every shot.
+
+SETTING
+The cramped apartment living room at night, dim blue TV glow of @Image3. zero sofa, replaced by three giant black leather robotic massage chairs crammed side by side in a row. Background: chair footrests slowly rising and lowering in sync.
+
+SHOTS
+[0-3s] Medium: LUCIA stands squeezed between the wall and the chairs and says: "Where did our couch go?!"
+[3-5s] Close-up: DANTE vibrates slightly in the middle chair and says: "Mm. Zero gravity mode."
+[5-9s] Two-shot: LUCIA tries to walk past and bumps a footrest and says: "Why are there three of them?!"
+[9-12s] Close-up: DANTE closes his eyes peacefully and says: "Mm. For guests."
+[12-15s] Medium: LUCIA looks at the blocked hallway and says: "We can't open the bathroom door!" Cut to black.
+
+AUDIO
+mechanical motor hum, leather creaking, low air-compressor hiss. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

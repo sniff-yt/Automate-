@@ -1,0 +1,22 @@
+15-second vertical scene, 5 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- LUCIA = @Image1. Same face, hair and outfit as the reference: oversized cream blazer, black top, cream trousers, gold hoops, high black ponytail. Grounded, logical, visibly losing patience in real time. Voice: sharp, fast, exasperated American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+Keep everyone consistent in every shot.
+
+SETTING
+The pastel nursery room with a wooden crib at afternoon, soft sunlight of @Image3. a crib with yellow blankets, stuffed football plushie, and an official birth certificate form on a dresser. Background: crib mobile turning slowly above the crib.
+
+SHOTS
+[0-3s] Close-up: LUCIA holds the birth certificate form up and says: "You named our son Touchdown?!"
+[3-5s] Close-up: DANTE tucks the football plushie in and says: "Mm. Middle name Blitz."
+[5-9s] Two-shot: LUCIA stares at him in sheer shock and says: "He's going to apply for jobs!"
+[9-12s] Close-up: DANTE folds his arms calmly and says: "Mm. Instant hire."
+[12-15s] Medium: LUCIA slumps against the dresser and says: "We agreed on Oliver!" Cut to black.
+
+AUDIO
+soft mobile chime, ceiling fan hum, distant lawnmower. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

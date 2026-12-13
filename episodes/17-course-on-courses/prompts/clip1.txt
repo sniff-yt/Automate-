@@ -1,0 +1,22 @@
+15-second vertical scene, 5 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- LUCIA = @Image1. Same face, hair and outfit as the reference: oversized cream blazer, black top, cream trousers, gold hoops, high black ponytail. Grounded, logical, visibly losing patience in real time. Voice: sharp, fast, exasperated American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+Keep everyone consistent in every shot.
+
+SETTING
+The plain bedroom desk at night, harsh laptop screen glow of @Image3. a dark laptop, a cheap plastic ring light, and a whiteboard with giant arrows drawn between empty boxes. Background: ring light reflecting steadily in Dante's round glasses.
+
+SHOTS
+[0-3s] Close-up: LUCIA reads his laptop receipt over his shoulder and says: "You paid two thousand for a course?!"
+[3-5s] Close-up: DANTE nods wisely at the dark screen and says: "Mm. Investing in myself."
+[5-9s] Two-shot: LUCIA points at the title on the receipt and says: "It teaches you how to buy courses!"
+[9-12s] Close-up: DANTE takes a slow note on a sticky pad and says: "Mm. Module one is mindset."
+[12-15s] Medium: LUCIA stares at the whiteboard in pain and says: "What does that even mean?!" Cut to black.
+
+AUDIO
+keyboard typing, ring light buzz, quiet room hum. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.

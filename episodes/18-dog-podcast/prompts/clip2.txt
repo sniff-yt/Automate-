@@ -1,0 +1,22 @@
+15-second vertical scene, 4 shots with clean cuts. Early-2000s console game cutscene look: low-poly characters, pixelated textures, flat baked lighting. Match the faces and style of the references exactly.
+
+CHARACTERS
+- ROCCO = @Image1. Same face, hair and outfit as the reference: green tracksuit with white stripes, white tank top, thin gold chain, curly red hair, red goatee. Over-enthusiastic bro who treats every bad purchase or stunt like a miracle. Voice: loud, hyped, emotional American English.
+- DANTE = @Image2. Same face, hair and outfit as the reference: black turtleneck, charcoal trousers, slicked dark hair with grey streaks, small round silver glasses. Deadpan, unbothered, speaks slowly as if every terrible decision is profound wisdom. Voice: deep, slow, flat, deadpan American English.
+- LUCIA = @Image3, silent in this scene. She never speaks.
+Keep everyone consistent in every shot.
+
+SETTING
+The small spare room converted into a dark podcast studio at night, warm desk lamp of @Image4. two oversized studio microphones on boom arms, foam tiles on the wall, and a golden retriever sitting in a chair wearing headphones. Background: the dog blinking slowly with crooked headphones on.
+
+SHOTS
+[0-3s] Medium: ROCCO tiptoes in holding a tiny mug and says: "Bro. Did he drop a hot take?!"
+[3-6s] Close-up: DANTE checks the audio interface calmly and says: "Mm. Barked at the mailman."
+[6-10s] Two-shot: ROCCO nods deeply, genuinely moved and says: "Someone had to say it."
+[10-15s] Wide: DANTE gives the dog a thumbs up while Lucia quietly closes the door and says: "Mm. Hit subscribe." Cut to black.
+
+AUDIO
+soft mic static hum, dog breathing gently, chair squeak. Quieter under dialogue. Every line is spoken on screen by the character who says it, with visible lip movement, no voice-over. Accurate lip-sync. All dialogue in English with American accents.
+
+AVOID
+No subtitles or text, no readable text on screens or signs, no logos, no music, no extra dialogue.
