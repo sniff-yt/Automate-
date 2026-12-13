@@ -149,7 +149,15 @@ def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
     hf_token = os.environ.get("HF_TOKEN", "").strip() or None
     print(f"[hunyuan3d-2] Generating 3D prop.glb for '{caption}'...")
     try:
-        client = Client("tencent/Hunyuan3D-2", hf_token=hf_token)
+        import inspect
+        params = inspect.signature(Client.__init__).parameters
+        kwargs = {}
+        if hf_token:
+            if "token" in params:
+                kwargs["token"] = hf_token
+            elif "hf_token" in params:
+                kwargs["hf_token"] = hf_token
+        client = Client("tencent/Hunyuan3D-2", **kwargs)
         result = client.predict(
             caption=caption,
             steps=20,
