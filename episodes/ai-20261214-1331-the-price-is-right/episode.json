@@ -1,0 +1,72 @@
+{
+  "slug": "ai-20261214-1331-the-price-is-right",
+  "title": "The Price Is Right",
+  "location": "a quaint little village market",
+  "props": "a 3D wooden toy scale",
+  "prop_prompt": "a 3D wooden toy scale",
+  "caption": "I'm getting a price for this... \u2014 would you forgive this?",
+  "youtube_title": "The Price Is Right \u2014 \"Mm. ...\" #Shorts",
+  "youtube_description": "I'm getting a price for this... Would you forgive this?\n\nEpisode: The Price Is Right\nCast: Dante (\"Mm.\"), Rocco, Lucia\n\n#Shorts #PS2 #AISitcom #Comedy #RetroGaming #LowPoly #3DAnimation",
+  "youtube_tags": [
+    "Shorts",
+    "PS2",
+    "AISitcom",
+    "Comedy",
+    "RetroGaming",
+    "LowPoly",
+    "3DAnimation",
+    "ps2 cutscene",
+    "sitcom",
+    "ai video"
+  ],
+  "clip1_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "LUCIA",
+      "text": "I'm getting a price for this..."
+    },
+    {
+      "time": "3-5s",
+      "speaker": "DANTE",
+      "text": "Mm. ..."
+    },
+    {
+      "time": "5-9s",
+      "speaker": "LUCIA",
+      "text": "A scale..."
+    },
+    {
+      "time": "9-12s",
+      "speaker": "DANTE",
+      "text": "Mm. ..."
+    },
+    {
+      "time": "12-15s",
+      "speaker": "LUCIA",
+      "text": "..."
+    }
+  ],
+  "clip2_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "ROCCO",
+      "text": "Bro. ..."
+    },
+    {
+      "time": "3-6s",
+      "speaker": "DANTE",
+      "text": "Mm. ..."
+    },
+    {
+      "time": "6-10s",
+      "speaker": "ROCCO",
+      "text": "..."
+    },
+    {
+      "time": "10-15s",
+      "speaker": "DANTE",
+      "text": "Mm. ..."
+    }
+  ],
+  "generated_by": "ollama:qwen2.5:1.5b"
+}
