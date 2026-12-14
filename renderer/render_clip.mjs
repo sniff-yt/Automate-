@@ -136,7 +136,7 @@ async function main() {
   });
 
   try {
-    const viewport = isGallery ? { width: 1280, height: 960 } : { width: 720, height: 1280 };
+    const viewport = isGallery ? { width: 1500, height: 1200 } : { width: 720, height: 1280 };
     const page = await browser.newPage({ viewport });
     page.on('pageerror', (err) => console.error('[pageerror]', err));
     await page.goto(url, { waitUntil: 'networkidle' });

@@ -5,10 +5,10 @@
 ## How It Works
 
 1. **`renderer/ai_builder.py`**
-   - `--new-episode`: Runs `ollama run qwen2.5:1.5b` directly inside GitHub Actions to invent a brand-new PS2 `"Mm."` episode (`episodes/ai-.../episode.json`).
-   - `--gen-prop`: Generates a reference image via `black-forest-labs/FLUX.1-schnell` and calls HF 3D Spaces (`tencent/Hunyuan3D-2`, `trellis-community/TRELLIS`, `microsoft/TRELLIS.2`, `Hunyuan3D-2.1`, `Hunyuan3D-2mv`, `Flux-TRELLIS`, `hysts/Shap-E`) with infinite timeout to produce `prop.glb`, falling back cleanly to bundled CC0 `.glb` props in `renderer/assets/`.
+   - `--new-episode`: Runs `ollama run qwen2.5:1.5b` (via strict JSON API + retries) directly inside GitHub Actions to invent a brand-new PS2 `"Mm."` episode (`episodes/ai-.../episode.json`).
+   - `--gen-prop`: Generates a reference image (`FLUX.1-schnell`, `Z-Image-Turbo`, `Pollinations.ai`), cascades across HF AI 3D Spaces (`Hunyuan3D-2`, `TRELLIS`, `TRELLIS.2`, `Hi3DGen`, `Hunyuan3D-2.1`, `Hunyuan3D-2mv`, `TripoSG`, `InstantMesh`, `Flux-TRELLIS`, `Shap-E`) with infinite timeout, then searches 8,500+ CC0 GLB models (`mintdotgg/free-3d-models`), and finally falls back offline to curated CC0 props in `renderer/assets/`.
 2. **`renderer/tts_builder.py`** — Synthesizes distinct voices for **Dante**, **Rocco**, and **Lucia** via free `edge-tts` (`espeak-ng` fallback) and saves exact speech timestamps to `timeline.json`.
-3. **`renderer/scene.html` + `renderer/render_clip.mjs` + `renderer/props_gallery.html`** — Loads rigged CC0 humanoid `.glb` models (`dante.glb`, `rocco.glb`, `lucia.glb`) and 3D sets/props via Three.js `GLTFLoader` in headless Chromium (`720x1280` piped to `ffmpeg`, or `--gallery <out.png>` for the CC0 prop showcase).
+3. **`renderer/scene.html` + `renderer/render_clip.mjs` + `renderer/props_gallery.html`** — Loads rigged CC0 humanoid `.glb` models (`dante.glb`, `rocco.glb`, `lucia.glb`) with articulated speaking mouths and 19+ upgraded CC0 props/set pieces (`mint.gg` + Kenney + Quaternius) via Three.js `GLTFLoader` in headless Chromium (`720x1280` piped to `ffmpeg`, or `--gallery <out.png>`).
 4. **`scripts/finish.sh` + `scripts/make_srt.py` + `scripts/burn_subs.sh`** — Applies the `480x854` → `720x1280` PS2 look, `1.5x` speed-up, exact timed `.srt`, and bold yellow `9:16` subtitles → `final.mp4`.
 5. **`scripts/youtube_upload.py`** — Uploads `final.mp4` via YouTube Data API v3 with title, description, and `#Shorts` hashtags.
 

@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 1280px; height: 960px; overflow: hidden; background: #181c26; font-family: "DejaVu Sans", sans-serif; }
-    canvas { display: block; width: 1280px; height: 960px; position: absolute; inset: 0; }
-    #labels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 320px); grid-template-rows: repeat(3, 320px); pointer-events: none; }
-    .cell { position: relative; border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 14px; }
-    .title-cell { justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #22293a, #151924); color: #ffd400; padding: 24px; }
-    .title-cell h1 { font-size: 26px; margin-bottom: 10px; letter-spacing: 0.5px; }
-    .title-cell p { font-size: 14px; color: #c7d0e2; line-height: 1.5; }
-    .badge { align-self: flex-start; background: rgba(0,0,0,0.72); color: #ffd400; font-weight: 700; font-size: 15px; padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,212,0,0.35); }
+    html, body { width: 1500px; height: 1200px; overflow: hidden; background: #181c26; font-family: "DejaVu Sans", sans-serif; }
+    canvas { display: block; width: 1500px; height: 1200px; position: absolute; inset: 0; }
+    #labels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 300px); grid-template-rows: repeat(4, 300px); pointer-events: none; }
+    .cell { position: relative; border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 12px; }
+    .title-cell { justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #22293a, #151924); color: #ffd400; padding: 20px; }
+    .title-cell h1 { font-size: 23px; margin-bottom: 10px; letter-spacing: 0.5px; }
+    .title-cell p { font-size: 13px; color: #c7d0e2; line-height: 1.5; }
+    .badge { align-self: flex-start; background: rgba(0,0,0,0.75); color: #ffd400; font-weight: 700; font-size: 14px; padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255,212,0,0.35); }
   </style>
   <script type="importmap">
     {
@@ -23,7 +23,7 @@
   </script>
 </head>
 <body>
-  <canvas id="c" width="1280" height="960"></canvas>
+  <canvas id="c" width="1500" height="1200"></canvas>
   <div id="labels"></div>
   <script type="module">
     import * as THREE from 'three';
@@ -31,22 +31,33 @@
 
     const PROPS = [
       'boat.glb',
-      'cactus.glb',
+      'tv.glb',
+      'desk.glb',
       'chair.glb',
       'couch.glb',
-      'desk.glb',
-      'dog.glb',
       'fridge.glb',
-      'horse.glb',
-      'house.glb',
       'sink.glb',
-      'tv.glb',
+      'grill.glb',
+      'mower.glb',
+      'rims.glb',
+      'hoop.glb',
+      'bathtub.glb',
+      'food.glb',
+      'dog.glb',
+      'horse.glb',
+      'cactus.glb',
+      'house.glb',
+      'env_sedan.glb',
+      'env_stove.glb',
     ];
 
+    const W = 1500;
+    const H = 1200;
+    const CELL = 300;
     const canvas = document.getElementById('c');
     const labels = document.getElementById('labels');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(1280, 960, false);
+    renderer.setSize(W, H, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setScissorTest(true);
 
@@ -55,7 +66,7 @@
 
     const header = document.createElement('div');
     header.className = 'cell title-cell';
-    header.innerHTML = '<h1>Bundled CC0 Props</h1><p>Quaternius low-poly fallback GLB library (11 assets in renderer/assets/)</p>';
+    header.innerHTML = '<h1>Upgraded CC0 Models</h1><p>19 curated high-detail CC0 props & set pieces (mint.gg + Kenney + Quaternius)</p>';
     labels.appendChild(header);
 
     const cells = [];
@@ -68,7 +79,7 @@
 
       const s = new THREE.Scene();
       s.background = new THREE.Color(0x283244);
-      s.add(new THREE.HemisphereLight(0xfff5e4, 0x3b4459, 1.25));
+      s.add(new THREE.HemisphereLight(0xfff5e4, 0x3b4459, 1.35));
       const key = new THREE.DirectionalLight(0xffffff, 1.5);
       key.position.set(3, 5, 4);
       s.add(key);
@@ -84,7 +95,7 @@
       s.add(floor);
 
       const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
-      cam.position.set(1.8, 1.35, 2.35);
+      cam.position.set(1.85, 1.35, 2.35);
       cam.lookAt(0, 0.45, 0);
 
       try {
@@ -95,7 +106,7 @@
         const size = new THREE.Vector3();
         box.getSize(size);
         const maxD = Math.max(size.x, size.y, size.z, 0.001);
-        obj.scale.multiplyScalar(1.35 / maxD);
+        obj.scale.multiplyScalar(1.32 / maxD);
         obj.updateMatrixWorld(true);
         const box2 = new THREE.Box3().setFromObject(obj);
         const c2 = new THREE.Vector3();
@@ -105,7 +116,7 @@
         obj.traverse((o) => {
           if (o.isMesh && o.material) {
             const ms = Array.isArray(o.material) ? o.material : [o.material];
-            ms.forEach((m) => { if (m && typeof m.roughness === 'number') m.roughness = 0.85; });
+            ms.forEach((m) => { if (m && typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.8); });
           }
         });
         s.add(obj);
@@ -114,21 +125,21 @@
       }
 
       const idx = i + 1;
-      const col = idx % 4;
-      const row = Math.floor(idx / 4);
+      const col = idx % 5;
+      const row = Math.floor(idx / 5);
       cells.push({ scene: s, cam, col, row });
     }
 
-    renderer.setScissor(0, 640, 320, 320);
-    renderer.setViewport(0, 640, 320, 320);
+    renderer.setScissor(0, H - CELL, CELL, CELL);
+    renderer.setViewport(0, H - CELL, CELL, CELL);
     renderer.setClearColor(0x181c26);
     renderer.clear();
 
     for (const c of cells) {
-      const x = c.col * 320;
-      const y = 960 - (c.row + 1) * 320;
-      renderer.setScissor(x, y, 320, 320);
-      renderer.setViewport(x, y, 320, 320);
+      const x = c.col * CELL;
+      const y = H - (c.row + 1) * CELL;
+      renderer.setScissor(x, y, CELL, CELL);
+      renderer.setViewport(x, y, CELL, CELL);
       renderer.render(c.scene, c.cam);
     }
 

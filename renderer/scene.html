@@ -144,21 +144,29 @@
 
       const root = normalizeModel(model, targetH);
 
-      // Attach Dante's round silver glasses or Lucia's gold hoops onto Head bone
+      // Attach Dante's round silver glasses + articulated PS2 mouth onto Head bone
       const headBone = bones['Head'];
-      if (headBone && kind === 'DANTE') {
-        const gMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.85, roughness: 0.2 });
-        const glasses = new THREE.Group();
-        // Scale compensation in Head bone space
-        const gScale = 0.0042;
-        glasses.scale.setScalar(gScale);
-        glasses.position.set(0, 0.00075, 0.00125);
-        const l = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.009, 6, 14), gMat);
-        l.position.x = -0.09;
-        const r = l.clone(); r.position.x = 0.09;
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.012), gMat);
-        glasses.add(l, r, br);
-        headBone.add(glasses);
+      let mouth = null;
+      if (headBone) {
+        if (kind === 'DANTE') {
+          const gMat = new THREE.MeshStandardMaterial({ color: 0xdce2ea, metalness: 0.85, roughness: 0.2 });
+          const glasses = new THREE.Group();
+          const gScale = 0.0042;
+          glasses.scale.setScalar(gScale);
+          glasses.position.set(0, 0.00086, 0.00120);
+          const l = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.009, 6, 14), gMat);
+          l.position.x = -0.09;
+          const r = l.clone(); r.position.x = 0.09;
+          const br = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.012), gMat);
+          glasses.add(l, r, br);
+          headBone.add(glasses);
+        }
+
+        const mMat = new THREE.MeshBasicMaterial({ color: 0x241310 });
+        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00046, 0.00010, 0.00004), mMat);
+        mouth.position.set(0, 0.00040, 0.00105);
+        mouth.scale.set(0.85, 0.25, 1);
+        headBone.add(mouth);
       }
 
       // Compute head world Y for accurate camera close-ups
@@ -170,33 +178,60 @@
         headY = hp.y + 0.04;
       }
 
-      return { root, bones, restQuats, headY };
+      return { root, bones, restQuats, headY, mouth };
     }
 
     function pickFallbackPropUrl(slug, propText) {
       const s = (slug + ' ' + propText).toLowerCase();
-      if (/boat|ship/.test(s)) return '/assets/boat.glb';
-      if (/horse/.test(s)) return '/assets/horse.glb';
-      if (/dog|podcast/.test(s)) return '/assets/dog.glb';
-      if (/fridge/.test(s)) return '/assets/fridge.glb';
-      if (/sink|fountain/.test(s)) return '/assets/sink.glb';
-      if (/trader|monitor|course|laptop|desk/.test(s)) return '/assets/desk.glb';
-      if (/chair|massage/.test(s)) return '/assets/chair.glb';
-      if (/couch|box/.test(s)) return '/assets/couch.glb';
+      if (/boat|ship|yacht/.test(s)) return '/assets/boat.glb';
+      if (/grill|bbq|barbecue|smoker/.test(s)) return '/assets/grill.glb';
+      if (/mower|lawn/.test(s)) return '/assets/mower.glb';
+      if (/rim|wheel|tire|alloy/.test(s)) return '/assets/rims.glb';
+      if (/hoop|basketball/.test(s)) return '/assets/hoop.glb';
+      if (/tub|jacuzzi|spa|bath/.test(s)) return '/assets/bathtub.glb';
+      if (/taco|nachos|burger|pizza|food|steak|eat|hungry|dinner|lunch|sandwich|cake|pie/.test(s)) return '/assets/food.glb';
+      if (/horse|saddle|pony/.test(s)) return '/assets/horse.glb';
+      if (/dog|puppy|sheepdog|podcast/.test(s)) return '/assets/dog.glb';
+      if (/fridge|refrigerator|freezer/.test(s)) return '/assets/fridge.glb';
+      if (/sink|faucet|fountain/.test(s)) return '/assets/sink.glb';
+      if (/trader|monitor|course|laptop|desk|pc|computer|office|setup/.test(s)) return '/assets/desk.glb';
+      if (/chair|massage|recliner|seat/.test(s)) return '/assets/chair.glb';
+      if (/couch|sofa|box|sectional/.test(s)) return '/assets/couch.glb';
       return '/assets/tv.glb';
+    }
+
+    async function placeEnvAsset(env, url, targetSize, pos, ry = 0, fitMax = true) {
+      try {
+        const gltf = await loadGLB(url);
+        const obj = normalizeModel(gltf.scene, targetSize, fitMax);
+        obj.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach((m) => { if (m && typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.82); });
+        });
+        obj.position.set(pos[0], pos[1], pos[2]);
+        obj.rotation.y = ry;
+        env.add(obj);
+        return obj;
+      } catch {
+        return null;
+      }
     }
 
     async function buildEnvironment(config) {
       const env = new THREE.Group();
-      const lower = ((config.slug || '') + ' ' + (config.location || '')).toLowerCase();
-      const isOutdoor = /arizona|desert|driveway|road|sidewalk|lot|curb|yard|deck|gas station|phoenix/.test(lower);
-      const isDesert = /arizona|desert|road|lot|phoenix/.test(lower);
+      const lower = ((config.slug || '') + ' ' + (config.location || '') + ' ' + (config.props || '')).toLowerCase();
+      const isOutdoor = /arizona|desert|driveway|road|sidewalk|lot|curb|yard|deck|gas station|phoenix|backyard|patio|park|street/.test(lower);
+      const isDesert = /arizona|desert|phoenix/.test(lower);
+      const isKitchen = /kitchen|taco|fridge|cook|oven|stove|breakfast|dinner|food/.test(lower);
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
-      scene.background = makeSkyTex(isDesert, isNight);
+      scene.background = makeSkyTex(isDesert || isOutdoor, isNight);
       scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe4cda4 : 0xbac4cf, 18, 60);
 
-      const floorColor = isDesert ? 0xc8a472 : isOutdoor ? 0x52575e : 0x735238;
+      const floorColor = isDesert ? 0xc8a472 : isOutdoor ? 0x5c7247 : isKitchen ? 0xc2b9a7 : 0x7a593c;
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(60, 60),
         new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.92 })
@@ -205,68 +240,73 @@
       floor.receiveShadow = true;
       env.add(floor);
 
-      if (isDesert) {
+      if (isOutdoor) {
         const drive = new THREE.Mesh(
-          new THREE.BoxGeometry(5.6, 0.025, 16),
-          new THREE.MeshStandardMaterial({ color: 0x6c6b68, roughness: 0.95 })
+          new THREE.BoxGeometry(5.8, 0.025, 16),
+          new THREE.MeshStandardMaterial({ color: 0x67686b, roughness: 0.95 })
         );
         drive.position.set(0, 0.012, 0);
         drive.receiveShadow = true;
         env.add(drive);
 
-        // Real CC0 House off to left-rear so desert sky, mesas, and cactus stay visible!
-        try {
-          const hGltf = await loadGLB('/assets/house.glb');
-          const house = normalizeModel(hGltf.scene, 4.4);
-          house.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-          house.position.set(-4.2, 0, -6.5);
-          house.rotation.y = 0.25;
-          env.add(house);
-        } catch {}
+        await placeEnvAsset(env, '/assets/house.glb', 4.5, [-4.3, 0, -6.5], 0.25, false);
+        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.75, [3.35, 0, -4.65], -0.45, true);
+        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-2.95, 0, -4.3], 0.2, false);
 
-        // Real CC0 Cacti
-        try {
-          const cGltf = await loadGLB('/assets/cactus.glb');
-          for (const [cx, cz, ch, ry] of [[-2.6, -2.6, 2.0, 0.2], [2.9, -3.4, 1.7, -0.5], [4.5, -6.2, 2.3, 1.1]]) {
-            const c = normalizeModel(cGltf.scene.clone(), ch);
-            c.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-            c.position.set(cx, 0, cz);
-            c.rotation.y = ry;
-            env.add(c);
+        if (isDesert) {
+          for (const [cx, cz, ch, ry] of [[-2.6, -2.6, 2.0, 0.2], [2.9, -3.1, 1.7, -0.5], [4.7, -6.2, 2.3, 1.1]]) {
+            await placeEnvAsset(env, '/assets/cactus.glb', ch, [cx, 0, cz], ry, false);
           }
-        } catch {}
-
-        // Distant mesas
-        const mesa1 = new THREE.Mesh(
-          new THREE.CylinderGeometry(4.0, 7.0, 4.2, 7),
-          new THREE.MeshStandardMaterial({ color: 0xb37854, roughness: 0.95 })
-        );
-        mesa1.position.set(7.5, 2.1, -24);
-        const mesa2 = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.0, 5.5, 3.2, 7),
-          new THREE.MeshStandardMaterial({ color: 0xa46d4c, roughness: 0.95 })
-        );
-        mesa2.position.set(-6.0, 1.6, -28);
-        env.add(mesa1, mesa2);
-      } else if (!isOutdoor) {
-        const wallColor = /kitchen|bathroom/.test(lower) ? 0xcfd6cc : /podcast/.test(lower) ? 0x262832 : 0xd0c1ab;
+          const mesa1 = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.0, 7.0, 4.2, 7),
+            new THREE.MeshStandardMaterial({ color: 0xb37854, roughness: 0.95 })
+          );
+          mesa1.position.set(7.5, 2.1, -24);
+          const mesa2 = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.0, 5.5, 3.2, 7),
+            new THREE.MeshStandardMaterial({ color: 0xa46d4c, roughness: 0.95 })
+          );
+          mesa2.position.set(-6.0, 1.6, -28);
+          env.add(mesa1, mesa2);
+        }
+      } else {
+        const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
         const wMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 0.85 });
         const back = new THREE.Mesh(new THREE.BoxGeometry(14, 5.0, 0.2), wMat);
-        back.position.set(0, 2.5, -3.4); back.receiveShadow = true;
+        back.position.set(0, 2.5, -3.6); back.receiveShadow = true;
         const left = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.0, 14), wMat);
         left.position.set(-4.8, 2.5, 0); left.receiveShadow = true;
         const right = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.0, 14), wMat);
         right.position.set(4.8, 2.5, 0); right.receiveShadow = true;
-        env.add(back, left, right);
+        const baseboard = new THREE.Mesh(new THREE.BoxGeometry(14, 0.14, 0.24), trimMat);
+        baseboard.position.set(0, 0.07, -3.58);
+        // Framed wall art
+        const artFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.05), new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.7 }));
+        artFrame.position.set(-2.0, 2.05, -3.48);
+        const artInner = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.64, 0.06), new THREE.MeshStandardMaterial({ color: 0x5c85ad, roughness: 0.85 }));
+        artInner.position.set(-2.0, 2.05, -3.47);
+        env.add(back, left, right, baseboard, artFrame, artInner);
+
+        await placeEnvAsset(env, '/assets/env_carpet.glb', 3.4, [0.0, 0.005, -0.4], 0, true);
+        await placeEnvAsset(env, '/assets/env_bookshelf.glb', 1.85, [-2.7, 0, -3.15], 0.18, false);
+        await placeEnvAsset(env, '/assets/env_plant.glb', 1.05, [-1.7, 0, -3.15], 0, false);
+        await placeEnvAsset(env, '/assets/env_lamp.glb', 1.75, [2.35, 0, -3.1], 0, false);
+        if (isKitchen) {
+          await placeEnvAsset(env, '/assets/env_stove.glb', 1.15, [3.15, 0, -2.95], -0.25, false);
+        } else {
+          await placeEnvAsset(env, '/assets/chair.glb', 1.0, [-3.35, 0, -2.0], 0.9, false);
+        }
       }
 
-      // Hero Episode Prop (AI 3D /episode/prop.glb if present, else CC0 fallback!)
+      // Hero Episode Prop (AI 3D /episode/prop.glb or live CC0 catalog if present, else upgraded CC0 fallback!)
       const propUrl = config.hasCustomProp ? '/episode/prop.glb' : pickFallbackPropUrl(config.slug || '', config.props || '');
       try {
         const pGltf = await loadGLB(propUrl);
-        const isLarge = config.hasCustomProp || /boat|couch|house|horse/.test(propUrl);
-        const targetExtent = /boat/.test(propUrl) ? 2.85 : isLarge ? 2.45 : 1.75;
-        const prop = normalizeModel(pGltf.scene, targetExtent, true);
+        const isLarge = config.hasCustomProp || /boat|couch|house|horse|bathtub|grill|hoop|desk/.test(propUrl);
+        const targetExtent = /boat/.test(propUrl) ? 2.85 : isLarge ? 2.25 : 1.55;
+        const needsTable = /food|tv/.test(propUrl);
+        const prop = normalizeModel(pGltf.scene, needsTable ? 1.15 : targetExtent, true);
         prop.traverse((o) => {
           if (!o.isMesh) return;
           o.castShadow = true;
@@ -274,15 +314,26 @@
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((m) => {
             if (!m) return;
-            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.82);
-            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.08);
+            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.80);
+            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.12);
             if (!m.map && m.color && m.color.r > 0.96 && m.color.g > 0.96 && m.color.b > 0.96) {
               m.color.setHex(0xd8d2c6);
             }
           });
         });
-        prop.position.set(0.15, 0, -2.95);
-        prop.rotation.y = /boat/.test(propUrl) ? 0.55 : 0.35;
+        let propY = 0;
+        if (needsTable) {
+          const stand = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.56, 0.78),
+            new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.85 })
+          );
+          stand.position.set(0.15, 0.28, -2.85);
+          stand.castShadow = true; stand.receiveShadow = true;
+          env.add(stand);
+          propY = 0.56;
+        }
+        prop.position.set(0.15, propY, -2.85);
+        prop.rotation.y = /boat/.test(propUrl) ? 0.55 : 0.32;
         env.add(prop);
       } catch (e) {
         console.warn('Prop load failed:', e);
@@ -368,6 +419,16 @@
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
 
+        // Articulated PS2 mouth opening while speaking
+        if (c.mouth) {
+          if (isSpeaking) {
+            const amp = Math.abs(Math.sin(t * 17.0) * 0.7 + Math.sin(t * 9.5) * 0.3);
+            c.mouth.scale.set(0.85 + amp * 0.25, 0.65 + amp * 2.3, 1);
+          } else {
+            c.mouth.scale.set(0.85, 0.22, 1);
+          }
+        }
+
         // Subtle head & chest animation synced to speech
         const headNod = isSpeaking ? Math.sin(t * 9.0) * 0.08 : Math.sin(t * 1.4 + name.length) * 0.02;
         const headTurn = isSpeaking ? Math.sin(t * 3.5) * 0.09 : 0;
@@ -406,11 +467,11 @@
             applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.25);
           }
         } else {
-          // Dante calm deadpan
+          // Dante calm deadpan + subtle calm shrug when delivering Mm.
           applyBoneDelta(c, 'UpperArm.L', -1.34, 0, 0);
           applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.22);
-          applyBoneDelta(c, 'UpperArm.R', -1.34, 0, 0);
-          applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.22);
+          applyBoneDelta(c, 'UpperArm.R', isSpeaking ? -1.16 : -1.34, 0, 0);
+          applyBoneDelta(c, 'LowerArm.R', 0, 0, isSpeaking ? 0.52 + Math.sin(t * 4.5) * 0.08 : 0.22);
         }
       }
 
@@ -420,16 +481,16 @@
 
       if (framing === 'closeup' && spk) {
         const dir = spk.root.position.x >= 0 ? -0.14 : 0.14;
-        camera.position.set(spk.root.position.x + dir, spk.headY - 0.02, 1.38 - dolly);
+        camera.position.set(spk.root.position.x + dir, spk.headY - 0.02, 1.42 - dolly);
         camera.lookAt(spk.root.position.x, spk.headY - 0.07, spk.root.position.z);
       } else if (framing === 'medium' && spk) {
-        camera.position.set(spk.root.position.x * 0.6, 1.48, 2.25 - dolly);
-        camera.lookAt(spk.root.position.x * 0.75, 1.28, 0.0);
+        camera.position.set(spk.root.position.x * 0.55, 1.48, 2.38 - dolly);
+        camera.lookAt(spk.root.position.x * 0.7, 1.28, 0.0);
       } else if (framing === 'twoshot') {
-        camera.position.set(0, 1.50, 3.2 - dolly);
-        camera.lookAt(0, 1.25, -0.2);
+        camera.position.set(0, 1.50, 3.50 - dolly);
+        camera.lookAt(0, 1.24, -0.3);
       } else {
-        camera.position.set(0, 1.90, 5.45 - dolly * 1.4);
+        camera.position.set(0, 1.95, 5.70 - dolly * 1.4);
         camera.lookAt(0, 1.15, -1.2);
       }
 

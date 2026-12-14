@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -206,6 +207,19 @@ def _make_gradio_client(space_id: str, hf_token: str | None):
     return Client(space_id, **kwargs)
 
 
+def _download_to(url: str, dst: Path, min_bytes: int = 1000) -> Path | None:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = resp.read()
+        if len(data) > min_bytes:
+            dst.write_bytes(data)
+            return dst
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _extract_file_path(result: object, scratch: Path, suffixes: tuple[str, ...]) -> Path | None:
     """Resolve a local path or URL from arbitrary Gradio outputs matching suffix."""
     items = list(result) if isinstance(result, (list, tuple)) else [result]
@@ -229,12 +243,9 @@ def _extract_file_path(result: object, scratch: Path, suffixes: tuple[str, ...])
                 continue
             if cand.startswith(("http://", "https://")):
                 dst = scratch / ("dl_" + Path(cand.split("?")[0]).name)
-                try:
-                    urllib.request.urlretrieve(cand, dst)
-                    if dst.exists() and dst.stat().st_size > 1000:
-                        return dst
-                except Exception:  # noqa: BLE001
-                    continue
+                dl = _download_to(cand, dst)
+                if dl:
+                    return dl
             p = Path(cand)
             if p.exists() and p.is_file() and p.stat().st_size > 1000:
                 return p
@@ -242,30 +253,73 @@ def _extract_file_path(result: object, scratch: Path, suffixes: tuple[str, ...])
 
 
 def _generate_prop_image(caption: str, hf_token: str | None, scratch: Path) -> Path | None:
-    """Generate a clean centered prop image for Image-to-3D models via FLUX.1-schnell."""
-    print(f"[flux] Generating reference image for '{caption}'...")
-    try:
-        client = _make_gradio_client("black-forest-labs/FLUX.1-schnell", hf_token)
-        res = client.predict(
-            prompt=f"{caption}, isolated single 3D object centered on plain solid white studio background, full object visible",
-            seed=0,
-            randomize_seed=True,
-            width=768,
-            height=768,
-            num_inference_steps=4,
-            api_name="/infer",
-        )
-        img = _extract_file_path(res, scratch, (".webp", ".png", ".jpg", ".jpeg"))
-        if img:
-            print(f"[flux] saved reference image ({img.stat().st_size} bytes)")
-            return img
-    except Exception as exc:  # noqa: BLE001
-        print(f"[warn] FLUX.1-schnell image step failed ({exc})")
+    """Generate a clean centered prop image via HF image Spaces or Pollinations fallback."""
+    prompt = f"{caption}, isolated single 3D object centered on plain solid white studio background, full object visible"
+    print(f"[img] Generating reference image for '{caption}'...")
+
+    image_spaces = [
+        (
+            "black-forest-labs/FLUX.1-schnell",
+            lambda c: c.predict(
+                prompt=prompt,
+                seed=0,
+                randomize_seed=True,
+                width=768,
+                height=768,
+                num_inference_steps=4,
+                api_name="/infer",
+            ),
+        ),
+        (
+            "mrfakename/Z-Image-Turbo",
+            lambda c: c.predict(
+                prompt=prompt,
+                height=768,
+                width=768,
+                num_inference_steps=6,
+                seed=42,
+                randomize_seed=True,
+                api_name="/generate_image",
+            ),
+        ),
+        (
+            "Tongyi-MAI/Z-Image-Turbo",
+            lambda c: c.predict(
+                prompt=prompt,
+                resolution="1024x1024 ( 1:1 )",
+                seed=42,
+                steps=6,
+                shift=3.0,
+                random_seed=True,
+                gallery_images=[],
+                api_name="/generate",
+            ),
+        ),
+    ]
+
+    for space_id, runner in image_spaces:
+        try:
+            client = _make_gradio_client(space_id, hf_token)
+            res = runner(client)
+            img = _extract_file_path(res, scratch, (".webp", ".png", ".jpg", ".jpeg"))
+            if img:
+                print(f"[img] {space_id} saved reference image ({img.stat().st_size} bytes)")
+                return img
+        except Exception as exc:  # noqa: BLE001
+            print(f"[warn] {space_id} image step failed ({exc})")
+
+    # Quota-free HTTP fallback: Pollinations.ai
+    pol_url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt)}?width=768&height=768&nologo=true"
+    pol_img = _download_to(pol_url, scratch / "pollinations_ref.jpg", min_bytes=4000)
+    if pol_img:
+        print(f"[img] Pollinations.ai saved reference image ({pol_img.stat().st_size} bytes)")
+        return pol_img
+    print("[warn] Pollinations.ai image fallback failed")
     return None
 
 
 def _build_ai_backends(caption: str, prop_img: Path | None, hf_token: str | None, scratch: Path):
-    """Build ordered (name, callable) list of free ZeroGPU 3D generators."""
+    """Build ordered (name, callable) list of free AI 3D generators (infinite timeout)."""
     from gradio_client import handle_file  # type: ignore
 
     backends = []
@@ -316,6 +370,20 @@ def _build_ai_backends(caption: str, prop_img: Path | None, hf_token: str | None
                 api_name="/generate_glb",
             )
 
+        def run_hi3dgen() -> object:
+            c = _make_gradio_client("Stable-X/Hi3DGen", hf_token)
+            pre = c.predict(image=img_file, api_name="/preprocess_image")
+            pre_path = _extract_file_path(pre, scratch, (".png", ".webp", ".jpg"))
+            return c.predict(
+                image=handle_file(str(pre_path or prop_img)),
+                seed=0,
+                ss_guidance_strength=3.0,
+                ss_sampling_steps=25,
+                slat_guidance_strength=3.0,
+                slat_sampling_steps=6,
+                api_name="/generate_3d",
+            )
+
         def run_hunyuan21() -> object:
             c = _make_gradio_client("tencent/Hunyuan3D-2.1", hf_token)
             return c.predict(
@@ -341,6 +409,31 @@ def _build_ai_backends(caption: str, prop_img: Path | None, hf_token: str | None
                 api_name="/shape_generation",
             )
 
+        def run_triposg() -> object:
+            c = _make_gradio_client("VAST-AI/TripoSG", hf_token)
+            c.predict(api_name="/start_session")
+            return c.predict(
+                image=img_file,
+                seed=0,
+                num_inference_steps=30,
+                guidance_scale=7.0,
+                simplify=True,
+                target_face_num=50000,
+                api_name="/image_to_3d",
+            )
+
+        def run_instantmesh() -> object:
+            c = _make_gradio_client("TencentARC/InstantMesh", hf_token)
+            pre = c.predict(input_image=img_file, do_remove_background=True, api_name="/preprocess")
+            pre_path = _extract_file_path(pre, scratch, (".png", ".webp", ".jpg"))
+            mvs = c.predict(
+                input_image=handle_file(str(pre_path or prop_img)),
+                sample_steps=50,
+                sample_seed=42,
+                api_name="/generate_mvs",
+            )
+            return c.predict(api_name="/make3d") if mvs is not None else None
+
         def run_flux_trellis() -> object:
             c = _make_gradio_client("gokaygokay/Flux-TRELLIS", hf_token)
             c.predict(api_name="/start_session")
@@ -358,9 +451,12 @@ def _build_ai_backends(caption: str, prop_img: Path | None, hf_token: str | None
             ("tencent/Hunyuan3D-2 (textured)", lambda: run_hunyuan2("/generation_all", {})),
             ("trellis-community/TRELLIS", run_trellis),
             ("microsoft/TRELLIS.2", run_trellis2),
+            ("Stable-X/Hi3DGen", run_hi3dgen),
             ("tencent/Hunyuan3D-2 (shape)", lambda: run_hunyuan2("/shape_generation", {})),
             ("tencent/Hunyuan3D-2.1", run_hunyuan21),
             ("tencent/Hunyuan3D-2mv", run_hunyuan2mv),
+            ("VAST-AI/TripoSG", run_triposg),
+            ("TencentARC/InstantMesh", run_instantmesh),
             ("gokaygokay/Flux-TRELLIS", run_flux_trellis),
         ])
 
@@ -378,41 +474,107 @@ def _build_ai_backends(caption: str, prop_img: Path | None, hf_token: str | None
     return backends
 
 
+_STOP_WORDS = {
+    "a", "an", "the", "and", "or", "in", "on", "of", "to", "for", "with", "low", "poly",
+    "3d", "asset", "model", "prop", "object", "single", "giant", "big", "small", "new",
+    "modern", "old", "white", "black", "red", "blue", "room", "living", "middle", "full",
+}
+
+
+def _search_mintgg_cc0(manifest: dict, caption: str, scratch: Path, out_glb: Path) -> Path | None:
+    """Fallback to 8,500+ CC0 GLB catalog when all AI 3D HF endpoints are at quota."""
+    cache = Path(tempfile.gettempdir()) / "mintgg_cc0_catalog.json"
+    if not cache.exists():
+        dl = _download_to(
+            "https://raw.githubusercontent.com/mintdotgg/free-3d-models/main/catalog.json",
+            cache,
+            min_bytes=10000,
+        )
+        if not dl:
+            return None
+
+    try:
+        items = json.loads(cache.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+
+    query_text = " ".join([caption, str(manifest.get("props", "")), str(manifest.get("title", ""))]).lower()
+    tokens = {w for w in re.findall(r"[a-z]{3,}", query_text) if w not in _STOP_WORDS}
+    if not tokens:
+        return None
+
+    best_score = 0
+    best_item = None
+    for it in items:
+        cat = str(it.get("category", "")).lower()
+        name = str(it.get("name", "")).lower()
+        slug = str(it.get("slug", "")).lower()
+        if "sci-fi" in cat and "alien" not in tokens and "space" not in tokens:
+            continue
+        hay_words = set(re.findall(r"[a-z]{3,}", f"{name} {slug} {cat}"))
+        overlap = len(tokens & hay_words)
+        if overlap == 0:
+            continue
+        score = overlap * 10
+        if "low poly" in name or "cartoon" in name:
+            score += 2
+        if cat == "characters" and not (tokens & {"person", "man", "woman", "player"}):
+            score -= 6
+        if score > best_score:
+            best_score = score
+            best_item = it
+
+    if not best_item or best_score < 10:
+        return None
+
+    url = best_item.get("glbUrl")
+    if not url:
+        return None
+    dl = _download_to(url, scratch / "mintgg_prop.glb", min_bytes=5000)
+    if dl and dl.read_bytes()[:4] == b"glTF":
+        shutil.copyfile(dl, out_glb)
+        print(f"[cc0-catalog] Matched '{best_item.get('name')}' -> {out_glb} ({out_glb.stat().st_size} bytes)")
+        return out_glb
+    return None
+
+
 def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
-    """Generate episode hero prop.glb via HF AI 3D models with infinite timeout & fallbacks."""
+    """Generate episode hero prop.glb via HF AI 3D models, live CC0 catalog, or bundled CC0 fallback."""
     out_glb = ep_dir / "prop.glb"
     if out_glb.exists():
         return out_glb
 
     manifest = json.loads((ep_dir / "episode.json").read_text(encoding="utf-8"))
     caption = manifest.get("prop_prompt") or infer_prop_prompt(manifest)
-
-    try:
-        import gradio_client  # type: ignore  # noqa: F401
-    except ImportError:
-        print("[warn] gradio_client not installed; using bundled CC0 prop fallback.")
-        return None
-
     hf_token = os.environ.get("HF_TOKEN", "").strip() or None
     print(f"[ai-3d] Generating 3D prop.glb for '{caption}' (infinite timeout)...")
 
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
-        prop_img = _generate_prop_image(caption, hf_token, scratch)
-        for name, runner in _build_ai_backends(caption, prop_img, hf_token, scratch):
-            try:
-                print(f"[ai-3d] Trying {name}...")
-                res = runner()
-                src_path = _extract_file_path(res, scratch, (".glb", ".gltf"))
-                if src_path:
-                    shutil.copyfile(src_path, out_glb)
-                    print(f"[ai-3d] {name} saved {out_glb} ({out_glb.stat().st_size} bytes)")
-                    return out_glb
-                print(f"[warn] {name} returned no usable .glb; falling back to next model...")
-            except Exception as exc:  # noqa: BLE001
-                print(f"[warn] {name} failed ({exc}); falling back to next model...")
+        try:
+            import gradio_client  # type: ignore  # noqa: F401
 
-    print("[warn] All AI 3D models unavailable; using bundled CC0 prop fallback.")
+            prop_img = _generate_prop_image(caption, hf_token, scratch)
+            for name, runner in _build_ai_backends(caption, prop_img, hf_token, scratch):
+                try:
+                    print(f"[ai-3d] Trying {name}...")
+                    res = runner()
+                    src_path = _extract_file_path(res, scratch, (".glb", ".gltf"))
+                    if src_path:
+                        shutil.copyfile(src_path, out_glb)
+                        print(f"[ai-3d] {name} saved {out_glb} ({out_glb.stat().st_size} bytes)")
+                        return out_glb
+                    print(f"[warn] {name} returned no usable .glb; falling back to next model...")
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[warn] {name} failed ({exc}); falling back to next model...")
+        except ImportError:
+            print("[warn] gradio_client not installed; trying live CC0 catalog...")
+
+        cc0 = _search_mintgg_cc0(manifest, caption, scratch, out_glb)
+        if cc0:
+            return cc0
+
+    print("[warn] All AI 3D & remote CC0 lookups unavailable; using bundled CC0 prop fallback.")
     return None
 
 
