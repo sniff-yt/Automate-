@@ -275,32 +275,20 @@
           br.position.set(0, 0.012, 0);
           glasses.add(br);
           headBone.add(glasses);
-
-          // Salt-and-pepper temple accents + subtle trimmed beard stubble contour
-          const greyMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.9 });
-          for (const sx of [-1, 1]) {
-            const temple = new THREE.Mesh(new THREE.BoxGeometry(0.00018, 0.00042, 0.00055), greyMat);
-            temple.position.set(sx * 0.00082, 0.00105, 0.00025);
-            headBone.add(temple);
-          }
-          const beardMat = new THREE.MeshStandardMaterial({ color: 0x5c4c42, roughness: 0.96, transparent: true, opacity: 0.45 });
-          const beard = new THREE.Mesh(new THREE.CylinderGeometry(0.00072, 0.00050, 0.00038, 12, 1, false, -1.1, 2.2), beardMat);
-          beard.position.set(0, 0.00024, 0.00052);
-          headBone.add(beard);
         } else if (kind === 'LUCIA') {
-          // High black ponytail + gold hoop earrings
+          // High black ponytail silhouette behind head + visible gold hoop earrings
           const hairMat = new THREE.MeshStandardMaterial({ color: 0x151519, roughness: 0.72 });
-          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.00036, 10, 10), hairMat);
-          knot.position.set(0, 0.00115, -0.00110);
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.00034, 0.00150, 10), hairMat);
-          tail.position.set(0, 0.00052, -0.00138);
+          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.00052, 10, 10), hairMat);
+          knot.position.set(0, 0.00142, -0.00158);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.00046, 0.00190, 10), hairMat);
+          tail.position.set(0, 0.00072, -0.00188);
           tail.rotation.x = Math.PI + 0.25;
           headBone.add(knot, tail);
 
           const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
           for (const sx of [-1, 1]) {
-            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.00016, 0.000028, 8, 14), goldMat);
-            hoop.position.set(sx * 0.00088, 0.00056, 0.00005);
+            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.00018, 0.000032, 8, 14), goldMat);
+            hoop.position.set(sx * 0.00102, 0.00055, 0.00005);
             hoop.rotation.y = Math.PI / 2;
             headBone.add(hoop);
           }
@@ -406,7 +394,9 @@
         // Weathered ranch house porch behind left shoulder + sedan off to far right
         await placeEnvAsset(env, '/assets/env_ranch_house.glb', 7.4, [-2.4, 0, -5.8], 0.24, true);
         await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
-        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
+        if (!isDesert) {
+          await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
+        }
 
         if (isDesert) {
           // Ribbed blue vinyl kiddie pool with water (seen in backyard shots)
@@ -583,12 +573,12 @@
         chars.DANTE.root.rotation.y = -1.12;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.78, 0, 0.28);
+        chars.LUCIA.root.position.set(-0.68, 0, 0.24);
         chars.LUCIA.root.rotation.y = 0.96;
-        chars.DANTE.root.position.set(-0.24, 0, 0.04);
+        chars.DANTE.root.position.set(-0.22, 0, 0.02);
         chars.DANTE.root.rotation.y = 0.78;
-        chars.ROCCO.root.position.set(0.58, 0, 0.24);
-        chars.ROCCO.root.rotation.y = -1.12;
+        chars.ROCCO.root.position.set(0.46, 0, 0.22);
+        chars.ROCCO.root.rotation.y = -1.10;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -640,11 +630,11 @@
             applyBoneDelta(c, 'UpperArm.L', -1.50, 0, 0);
             applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.18);
           } else if (isSpeaking) {
-            // Expressive outstretched pointing arm toward Dante / prop
-            applyBoneDelta(c, 'UpperArm.R', -0.50 + Math.sin(t * 7.5) * 0.08, -0.18, 0.32);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.22);
+            // Chest-level conversational gesture toward Dante
+            applyBoneDelta(c, 'UpperArm.R', -0.94 + Math.sin(t * 7.5) * 0.08, -0.14, 0.22);
+            applyBoneDelta(c, 'LowerArm.R', -0.52, 0, 0.48);
             applyBoneDelta(c, 'UpperArm.L', -1.48, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.22);
+            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.20);
           } else {
             applyBoneDelta(c, 'UpperArm.R', -1.50, 0, 0);
             applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.16);
@@ -679,19 +669,19 @@
       if (framing === 'closeup' && spk) {
         // 3/4 conversational angle looking toward speaker's turned face
         const faceSign = Math.sin(spk.root.rotation.y || 0);
-        const sideOffset = faceSign * 0.56;
-        camera.position.set(spk.root.position.x + sideOffset, spk.headY - 0.05, spk.root.position.z + 1.05 - dolly);
+        const sideOffset = faceSign * 0.58;
+        camera.position.set(spk.root.position.x + sideOffset, spk.headY - 0.05, spk.root.position.z + 1.18 - dolly);
         camera.lookAt(spk.root.position.x, spk.headY - 0.09, spk.root.position.z);
       } else if (framing === 'medium' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
-        camera.position.set(spk.root.position.x * 0.55 + faceSign * 0.35, 1.38, 2.25 - dolly);
-        camera.lookAt(spk.root.position.x * 0.72, 1.20, -0.15);
+        camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.36, 2.85 - dolly);
+        camera.lookAt(spk.root.position.x * 0.78, 1.18, -0.15);
       } else if (framing === 'twoshot') {
-        camera.position.set(0.02, 1.24, 2.95 - dolly);
+        camera.position.set(0.02, 1.24, 3.15 - dolly);
         camera.lookAt(0.02, 1.06, -0.4);
       } else {
-        camera.position.set(0.02, 1.65, 4.95 - dolly * 1.2);
-        camera.lookAt(0.05, 1.10, -1.2);
+        camera.position.set(0.02, 1.65, 5.15 - dolly * 1.2);
+        camera.lookAt(0.02, 1.10, -1.2);
       }
 
       renderer.render(scene, camera);
