@@ -31,29 +31,30 @@ Cast (MUST use exact uppercase speaker names):
 
 Rules:
 - Output ONLY valid JSON, no markdown fences, no commentary.
-- Clip 1 has 5 lines (alternating LUCIA, DANTE, LUCIA, DANTE, LUCIA).
+- Clip 1 has 5 lines (LUCIA, DANTE, LUCIA, DANTE, LUCIA).
 - Clip 2 has 4 lines (ROCCO, DANTE, ROCCO, DANTE).
-- Every line under 9 words. Every DANTE line starts with "Mm. ".
-- Everyday relatable absurd purchase or decision.
+- Every line MUST be complete funny English dialogue (3 to 8 real words).
+- NEVER output "..." or placeholder text! Write actual dialogue for every line.
+- Every DANTE line starts with "Mm. " followed by 2 to 6 calm deadpan words.
 
 JSON schema:
 {
   "title": "Short Episode Title",
-  "location": "short setting description (e.g. suburban driveway in Phoenix at noon)",
+  "location": "short setting description (e.g. suburban living room at night)",
   "props": "main joke prop description",
-  "prop_prompt": "3 to 7 words describing the single 3D hero object for a 3D model generator",
+  "prop_prompt": "3 to 7 words describing the single 3D hero object",
   "clip1_lines": [
-    {"time": "0-3s", "speaker": "LUCIA", "text": "..."},
-    {"time": "3-5s", "speaker": "DANTE", "text": "Mm. ..."},
-    {"time": "5-9s", "speaker": "LUCIA", "text": "..."},
-    {"time": "9-12s", "speaker": "DANTE", "text": "Mm. ..."},
-    {"time": "12-15s", "speaker": "LUCIA", "text": "..."}
+    {"time": "0-3s", "speaker": "LUCIA", "text": "<4-8 word shocked reaction>"},
+    {"time": "3-5s", "speaker": "DANTE", "text": "<Mm. + 2-5 word calm reply>"},
+    {"time": "5-9s", "speaker": "LUCIA", "text": "<4-8 word follow-up question>"},
+    {"time": "9-12s", "speaker": "DANTE", "text": "<Mm. + 2-5 word calm reply>"},
+    {"time": "12-15s", "speaker": "LUCIA", "text": "<4-8 word exasperated closer>"}
   ],
   "clip2_lines": [
-    {"time": "0-3s", "speaker": "ROCCO", "text": "Bro. ..."},
-    {"time": "3-6s", "speaker": "DANTE", "text": "Mm. ..."},
-    {"time": "6-10s", "speaker": "ROCCO", "text": "..."},
-    {"time": "10-15s", "speaker": "DANTE", "text": "Mm. ..."}
+    {"time": "0-3s", "speaker": "ROCCO", "text": "<Bro. + 3-6 word hyped reaction>"},
+    {"time": "3-6s", "speaker": "DANTE", "text": "<Mm. + 2-5 word calm reply>"},
+    {"time": "6-10s", "speaker": "ROCCO", "text": "<4-7 word hyped idea>"},
+    {"time": "10-15s", "speaker": "DANTE", "text": "<Mm. + 2-5 word final punchline>"}
   ]
 }"""
 
@@ -82,6 +83,21 @@ def infer_prop_prompt(ep: dict) -> str:
     return f"{ep.get('props', 'modern living room TV')[:80]}, low poly 3D asset"
 
 
+def _lines_valid(lines: object) -> bool:
+    if not isinstance(lines, list) or len(lines) < 2:
+        return False
+    for item in lines:
+        if not isinstance(item, dict):
+            return False
+        txt = str(item.get("text", "")).strip()
+        if "..." in txt or txt.startswith("<"):
+            return False
+        words = re.findall(r"[A-Za-z]{2,}", re.sub(r"^(?:Mm|Bro)\.?\s*", "", txt, flags=re.I))
+        if len(words) < 2:
+            return False
+    return True
+
+
 def _query_ollama_json(model: str, user_prompt: str) -> dict:
     """Query local Ollama /api/chat with strict JSON mode, falling back to CLI."""
     url = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
@@ -93,10 +109,10 @@ def _query_ollama_json(model: str, user_prompt: str) -> dict:
         ],
         "format": "json",
         "stream": False,
-        "options": {"temperature": 0.8},
+        "options": {"temperature": 0.85},
     }).encode("utf-8")
 
-    for attempt in range(3):
+    for attempt in range(4):
         raw = ""
         try:
             req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
@@ -117,13 +133,13 @@ def _query_ollama_json(model: str, user_prompt: str) -> dict:
         if m:
             try:
                 data = json.loads(m.group(0))
-                if isinstance(data.get("clip1_lines"), list) and data["clip1_lines"] and isinstance(data.get("clip2_lines"), list) and data["clip2_lines"]:
+                if _lines_valid(data.get("clip1_lines")) and _lines_valid(data.get("clip2_lines")):
                     return data
             except json.JSONDecodeError:
                 pass
-        print(f"[warn] Ollama attempt {attempt + 1} returned unusable JSON; retrying...")
+        print(f"[warn] Ollama attempt {attempt + 1} returned unusable/placeholder JSON; retrying...")
 
-    raise RuntimeError("Ollama failed to return valid episode JSON after 3 attempts.")
+    raise RuntimeError("Ollama failed to return valid episode JSON after 4 attempts.")
 
 
 def _normalize_lines(lines: list, default_speakers: list[str]) -> list[dict]:

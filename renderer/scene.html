@@ -163,8 +163,8 @@
         }
 
         const mMat = new THREE.MeshBasicMaterial({ color: 0x241310 });
-        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00046, 0.00010, 0.00004), mMat);
-        mouth.position.set(0, 0.00040, 0.00105);
+        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00044, 0.00010, 0.00004), mMat);
+        mouth.position.set(0, 0.00040, 0.00117);
         mouth.scale.set(0.85, 0.25, 1);
         headBone.add(mouth);
       }
@@ -249,9 +249,9 @@
         drive.receiveShadow = true;
         env.add(drive);
 
-        await placeEnvAsset(env, '/assets/house.glb', 4.5, [-4.3, 0, -6.5], 0.25, false);
-        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.75, [3.35, 0, -4.65], -0.45, true);
-        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-2.95, 0, -4.3], 0.2, false);
+        await placeEnvAsset(env, '/assets/house.glb', 4.5, [-4.0, 0, -6.5], 0.25, false);
+        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.65, [2.55, 0, -4.35], -0.42, true);
+        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-2.45, 0, -4.3], 0.2, false);
 
         if (isDesert) {
           for (const [cx, cz, ch, ry] of [[-2.6, -2.6, 2.0, 0.2], [2.9, -3.1, 1.7, -0.5], [4.7, -6.2, 2.3, 1.1]]) {
@@ -283,15 +283,15 @@
         baseboard.position.set(0, 0.07, -3.58);
         // Framed wall art
         const artFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.05), new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.7 }));
-        artFrame.position.set(-2.0, 2.05, -3.48);
+        artFrame.position.set(-1.35, 2.05, -3.48);
         const artInner = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.64, 0.06), new THREE.MeshStandardMaterial({ color: 0x5c85ad, roughness: 0.85 }));
-        artInner.position.set(-2.0, 2.05, -3.47);
+        artInner.position.set(-1.35, 2.05, -3.47);
         env.add(back, left, right, baseboard, artFrame, artInner);
 
         await placeEnvAsset(env, '/assets/env_carpet.glb', 3.4, [0.0, 0.005, -0.4], 0, true);
-        await placeEnvAsset(env, '/assets/env_bookshelf.glb', 1.85, [-2.7, 0, -3.15], 0.18, false);
-        await placeEnvAsset(env, '/assets/env_plant.glb', 1.05, [-1.7, 0, -3.15], 0, false);
-        await placeEnvAsset(env, '/assets/env_lamp.glb', 1.75, [2.35, 0, -3.1], 0, false);
+        await placeEnvAsset(env, '/assets/env_bookshelf.glb', 1.85, [-2.10, 0, -3.15], 0.18, false);
+        await placeEnvAsset(env, '/assets/env_plant.glb', 1.05, [-1.45, 0, -3.15], 0, false);
+        await placeEnvAsset(env, '/assets/env_lamp.glb', 1.75, [1.85, 0, -3.1], 0, false);
         if (isKitchen) {
           await placeEnvAsset(env, '/assets/env_stove.glb', 1.15, [3.15, 0, -2.95], -0.25, false);
         } else {
