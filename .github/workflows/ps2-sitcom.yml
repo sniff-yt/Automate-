@@ -77,6 +77,8 @@ jobs:
       - name: Render PS2 3D episode & upload to YouTube Shorts
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MODLY_URL: ${{ secrets.MODLY_URL }}
+          COMFYUI_URL: ${{ secrets.COMFYUI_URL }}
           OLLAMA_MODEL: qwen2.5:1.5b
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}

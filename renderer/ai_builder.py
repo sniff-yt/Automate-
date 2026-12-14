@@ -11,13 +11,16 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import mimetypes
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -497,8 +500,167 @@ _STOP_WORDS = {
 }
 
 
+def _post_multipart(url: str, fields: dict[str, str], files: dict[str, tuple[str, bytes, str]], timeout: int = 60) -> dict:
+    """POST multipart/form-data and parse JSON response."""
+    boundary = f"----AgyBoundary{uuid.uuid4().hex}"
+    chunks: list[bytes] = []
+    for key, val in fields.items():
+        if val == "":
+            continue
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{key}"\r\n\r\n'
+                f"{val}\r\n"
+            ).encode("utf-8")
+        )
+    for key, (filename, raw, ctype) in files.items():
+        chunks.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{key}"; filename="{filename}"\r\n'
+                f"Content-Type: {ctype}\r\n\r\n"
+            ).encode("utf-8")
+        )
+        chunks.append(raw)
+        chunks.append(b"\r\n")
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    body = b"".join(chunks)
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "User-Agent": "PS2SitcomBot/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _generate_prop_modly(prop_img: Path, scratch: Path, out_glb: Path) -> Path | None:
+    """Call local/tunnel Modly server (POST /generate/from-image) with unlimited wait."""
+    modly_url = os.environ.get("MODLY_URL", "").strip().rstrip("/")
+    if not modly_url:
+        return None
+    print(f"[modly] Submitting reference image to {modly_url}...")
+    raw = prop_img.read_bytes()
+    ctype = mimetypes.guess_type(prop_img.name)[0] or "image/png"
+    fields = {"enable_texture": "true", "remesh": "triangle"}
+    model_id = os.environ.get("MODLY_MODEL_ID", "").strip()
+    if model_id:
+        fields["model_id"] = model_id
+    resp = _post_multipart(f"{modly_url}/generate/from-image", fields, {"image": (prop_img.name, raw, ctype)})
+    job_id = resp.get("job_id")
+    if not job_id:
+        raise RuntimeError(f"Modly did not return job_id: {resp}")
+
+    failures = 0
+    while True:
+        time.sleep(2.5)
+        try:
+            req = urllib.request.Request(f"{modly_url}/generate/status/{job_id}", headers={"User-Agent": "PS2SitcomBot/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                st = json.loads(r.read().decode("utf-8"))
+            failures = 0
+        except Exception:  # noqa: BLE001
+            failures += 1
+            if failures > 6:
+                raise
+            continue
+        state = str(st.get("status", "")).lower()
+        if state == "done":
+            output_url = st.get("output_url") or ""
+            full_url = urllib.parse.urljoin(modly_url + "/", output_url)
+            dl = _download_to(full_url, scratch / "modly_prop.glb", min_bytes=5000)
+            if dl and dl.read_bytes()[:4] == b"glTF":
+                shutil.copyfile(dl, out_glb)
+                print(f"[modly] Saved {out_glb} ({out_glb.stat().st_size} bytes)")
+                return out_glb
+            raise RuntimeError(f"Modly output invalid or empty: {output_url}")
+        if state in ("error", "cancelled", "failed"):
+            raise RuntimeError(st.get("error") or f"Modly job {state}")
+
+
+def _generate_prop_comfyui(caption: str, prop_img: Path, scratch: Path, out_glb: Path) -> Path | None:
+    """Call local/Colab/Kaggle ComfyUI API (POST /upload/image + POST /prompt) with unlimited wait."""
+    comfy_url = os.environ.get("COMFYUI_URL", "").strip().rstrip("/")
+    if not comfy_url:
+        return None
+    print(f"[comfyui] Uploading reference image to {comfy_url}...")
+    raw = prop_img.read_bytes()
+    ctype = mimetypes.guess_type(prop_img.name)[0] or "image/png"
+    up = _post_multipart(f"{comfy_url}/upload/image", {"overwrite": "true"}, {"image": (prop_img.name, raw, ctype)})
+    img_name = up.get("name") or prop_img.name
+
+    wf_spec = os.environ.get("COMFYUI_WORKFLOW_JSON", "").strip()
+    if wf_spec:
+        wf_text = Path(wf_spec).read_text(encoding="utf-8") if Path(wf_spec).is_file() else wf_spec
+        wf_text = wf_text.replace("__IMAGE__", img_name).replace("__PROMPT__", caption.replace('"', '\\"'))
+        workflow = json.loads(wf_text)
+    else:
+        req_info = urllib.request.Request(f"{comfy_url}/object_info", headers={"User-Agent": "PS2SitcomBot/1.0"})
+        with urllib.request.urlopen(req_info, timeout=20) as r:
+            obj_info = json.loads(r.read().decode("utf-8"))
+        if "Hy3DGenerateMesh" in obj_info and "Hy3DExportMesh" in obj_info:
+            workflow = {
+                "1": {"class_type": "LoadImage", "inputs": {"image": img_name}},
+                "2": {"class_type": "DownloadAndLoadHy3DModel", "inputs": {"model": "hunyuan3d-dit-v2-0-fp16.safetensors"}},
+                "3": {"class_type": "Hy3DGenerateMesh", "inputs": {"pipeline": ["2", 0], "image": ["1", 0], "steps": 25, "guidance_scale": 5.5, "seed": 42}},
+                "4": {"class_type": "Hy3DVAEDecode", "inputs": {"vae": ["2", 1], "latents": ["3", 0]}},
+                "5": {"class_type": "Hy3DExportMesh", "inputs": {"trimesh": ["4", 0], "filename_prefix": "ps2_prop", "file_format": "glb"}},
+            }
+        else:
+            raise RuntimeError("Set COMFYUI_WORKFLOW_JSON with a 3D API workflow containing __IMAGE__ placeholder")
+
+    payload = json.dumps({"prompt": workflow, "client_id": uuid.uuid4().hex}).encode("utf-8")
+    req_p = urllib.request.Request(
+        f"{comfy_url}/prompt",
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": "PS2SitcomBot/1.0"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req_p, timeout=30) as r:
+        prompt_id = json.loads(r.read().decode("utf-8")).get("prompt_id")
+    if not prompt_id:
+        raise RuntimeError("ComfyUI did not return prompt_id")
+
+    while True:
+        time.sleep(2.5)
+        req_h = urllib.request.Request(f"{comfy_url}/history/{prompt_id}", headers={"User-Agent": "PS2SitcomBot/1.0"})
+        with urllib.request.urlopen(req_h, timeout=30) as r:
+            hist = json.loads(r.read().decode("utf-8"))
+        entry = hist.get(prompt_id)
+        if not entry:
+            continue
+        status_info = entry.get("status") or {}
+        if status_info.get("status_str") == "error":
+            raise RuntimeError(f"ComfyUI execution error: {status_info}")
+        outputs = entry.get("outputs") or {}
+        for node_out in outputs.values():
+            for items in node_out.values():
+                if not isinstance(items, list):
+                    continue
+                for f in items:
+                    if not isinstance(f, dict):
+                        continue
+                    fname = str(f.get("filename", ""))
+                    if fname.lower().endswith((".glb", ".gltf")):
+                        q = urllib.parse.urlencode(
+                            {"filename": fname, "subfolder": f.get("subfolder", ""), "type": f.get("type", "output")}
+                        )
+                        dl = _download_to(f"{comfy_url}/view?{q}", scratch / "comfy_prop.glb", min_bytes=5000)
+                        if dl and dl.read_bytes()[:4] == b"glTF":
+                            shutil.copyfile(dl, out_glb)
+                            print(f"[comfyui] Saved {out_glb} ({out_glb.stat().st_size} bytes)")
+                            return out_glb
+        raise RuntimeError("ComfyUI finished without producing a valid .glb output")
+
+
 def _search_mintgg_cc0(manifest: dict, caption: str, scratch: Path, out_glb: Path) -> Path | None:
-    """Fallback to 8,500+ CC0 GLB catalog when all AI 3D HF endpoints are at quota."""
+    """Fallback to 8,500+ CC0 GLB catalog (preferring realistic textured models) when AI 3D endpoints are busy."""
     cache = Path(tempfile.gettempdir()) / "mintgg_cc0_catalog.json"
     if not cache.exists():
         dl = _download_to(
@@ -525,6 +687,7 @@ def _search_mintgg_cc0(manifest: dict, caption: str, scratch: Path, out_glb: Pat
         cat = str(it.get("category", "")).lower()
         name = str(it.get("name", "")).lower()
         slug = str(it.get("slug", "")).lower()
+        style = str(it.get("style", "")).lower()
         if "sci-fi" in cat and "alien" not in tokens and "space" not in tokens:
             continue
         hay_words = set(re.findall(r"[a-z]{3,}", f"{name} {slug} {cat}"))
@@ -532,8 +695,10 @@ def _search_mintgg_cc0(manifest: dict, caption: str, scratch: Path, out_glb: Pat
         if overlap == 0:
             continue
         score = overlap * 10
-        if "low poly" in name or "cartoon" in name:
-            score += 2
+        if style == "realistic":
+            score += 5
+        if "cartoon" in name or "toy" in name:
+            score -= 3
         if cat == "characters" and not (tokens & {"person", "man", "woman", "player"}):
             score -= 6
         if score > best_score:
@@ -555,7 +720,7 @@ def _search_mintgg_cc0(manifest: dict, caption: str, scratch: Path, out_glb: Pat
 
 
 def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
-    """Generate episode hero prop.glb via HF AI 3D models, live CC0 catalog, or bundled CC0 fallback."""
+    """Generate episode hero prop.glb via Modly, ComfyUI, HF AI 3D models, live CC0 catalog, or local fallback."""
     out_glb = ep_dir / "prop.glb"
     if out_glb.exists():
         return out_glb
@@ -567,10 +732,23 @@ def generate_prop_hunyuan3d(ep_dir: Path) -> Path | None:
 
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
+        prop_img = _generate_prop_image(caption, hf_token, scratch)
+
+        if prop_img is not None:
+            for custom_name, custom_fn in (
+                ("Modly", lambda: _generate_prop_modly(prop_img, scratch, out_glb)),
+                ("ComfyUI", lambda: _generate_prop_comfyui(caption, prop_img, scratch, out_glb)),
+            ):
+                try:
+                    res_path = custom_fn()
+                    if res_path:
+                        return res_path
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[warn] {custom_name} failed ({exc}); falling back...")
+
         try:
             import gradio_client  # type: ignore  # noqa: F401
 
-            prop_img = _generate_prop_image(caption, hf_token, scratch)
             for name, runner in _build_ai_backends(caption, prop_img, hf_token, scratch):
                 try:
                     print(f"[ai-3d] Trying {name}...")

@@ -71,17 +71,17 @@
       if (isNight) {
         g.addColorStop(0, '#090d1c'); g.addColorStop(1, '#242b47');
       } else if (isDesert) {
-        g.addColorStop(0, '#2a65b3'); g.addColorStop(0.58, '#7ab4e6'); g.addColorStop(1, '#f2dbaf');
+        g.addColorStop(0, '#306ec0'); g.addColorStop(0.55, '#8bc1eb'); g.addColorStop(0.86, '#e6ddc7'); g.addColorStop(1, '#ecd3a9');
       } else {
         g.addColorStop(0, '#467ec2'); g.addColorStop(1, '#d3e2ef');
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       if (!isNight) {
-        ctx.fillStyle = 'rgba(255,255,255,0.38)';
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
         ctx.beginPath();
-        ctx.ellipse(65, 72, 44, 11, 0, 0, Math.PI * 2);
-        ctx.ellipse(188, 92, 54, 13, 0, 0, Math.PI * 2);
+        ctx.ellipse(65, 68, 46, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(190, 86, 54, 10, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       const tex = new THREE.CanvasTexture(cv);
@@ -89,11 +89,104 @@
       return tex;
     }
 
+    function makeGravelTex(repeat = 14) {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#9b8d7a';
+      ctx.fillRect(0, 0, 256, 256);
+      let s = 1337;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      for (let i = 0; i < 4200; i++) {
+        const x = rnd() * 256, y = rnd() * 256, r = 0.9 + rnd() * 2.4;
+        const c = rnd();
+        ctx.fillStyle = c < 0.25 ? '#6d6152' : c < 0.55 ? '#847664' : c < 0.85 ? '#b3a490' : '#cbbea9';
+        ctx.fillRect(x, y, r, r * 0.85);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+      return tex;
+    }
+
+    function makeWoodTex() {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#7e5c3e';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,220,180,0.08)' : 'rgba(20,10,0,0.08)';
+        ctx.fillRect(0, y, 256, 30);
+        ctx.fillStyle = 'rgba(40,25,12,0.45)';
+        ctx.fillRect(0, y + 30, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+
+    function makeMesaCliffTex() {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0.0, '#964228');
+      g.addColorStop(0.28, '#b85a38');
+      g.addColorStop(0.55, '#8f3f26');
+      g.addColorStop(0.80, '#c7744a');
+      g.addColorStop(1.0, '#a66544');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      let s = 4242;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = rnd() > 0.5 ? 'rgba(55,18,10,0.22)' : 'rgba(235,170,120,0.16)';
+        ctx.fillRect(0, rnd() * 256, 256, 2 + rnd() * 5);
+      }
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = 'rgba(45,15,8,0.20)';
+        ctx.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 4, 24 + rnd() * 50);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function smoothCastGeometry(geom) {
+      const pos = geom.attributes && geom.attributes.position;
+      if (!pos) return;
+      geom.computeVertexNormals();
+      const norm = geom.attributes.normal;
+      if (!norm) return;
+      const acc = new Map();
+      const q = (v) => Math.round(v * 10000);
+      for (let i = 0; i < pos.count; i++) {
+        const key = `${q(pos.getX(i))}_${q(pos.getY(i))}_${q(pos.getZ(i))}`;
+        let sum = acc.get(key);
+        if (!sum) { sum = [0, 0, 0]; acc.set(key, sum); }
+        sum[0] += norm.getX(i);
+        sum[1] += norm.getY(i);
+        sum[2] += norm.getZ(i);
+      }
+      for (let i = 0; i < pos.count; i++) {
+        const key = `${q(pos.getX(i))}_${q(pos.getY(i))}_${q(pos.getZ(i))}`;
+        const sum = acc.get(key);
+        const len = Math.hypot(sum[0], sum[1], sum[2]) || 1;
+        norm.setXYZ(i, sum[0] / len, sum[1] / len, sum[2] / len);
+      }
+      norm.needsUpdate = true;
+    }
+
     async function loadCastMember(kind) {
       const url = kind === 'DANTE' ? '/assets/dante.glb' : kind === 'ROCCO' ? '/assets/rocco.glb' : '/assets/lucia.glb';
-      const targetH = kind === 'DANTE' ? 1.78 : kind === 'ROCCO' ? 1.74 : 1.68;
+      const targetH = kind === 'DANTE' ? 1.79 : kind === 'ROCCO' ? 1.73 : 1.67;
       const gltf = await loadGLB(url);
       const model = gltf.scene;
+      if (kind === 'ROCCO') model.scale.set(1.07, 1.0, 1.07);
 
       const bones = {};
       const restQuats = {};
@@ -101,25 +194,35 @@
       model.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
-          obj.receiveShadow = true;
+          obj.receiveShadow = false; // Prevent low-poly self-shadow acne & chest stripes
+          const isLegs = (obj.name || '').toLowerCase().includes('legs');
+          const isHead = (obj.name || '').toLowerCase().includes('head');
+          const isBody = (obj.name || '').toLowerCase().includes('body');
+          smoothCastGeometry(obj.geometry);
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach((m) => {
             if (!m) return;
-            m.roughness = 0.88;
+            m.flatShading = false;
+            m.roughness = 0.86;
             m.metalness = 0.02;
             const n = (m.name || '').toLowerCase();
             if (kind === 'DANTE') {
-              if (n.includes('suit')) m.color.setHex(0x1f2126);
-              if (n.includes('white') || n.includes('tie')) m.color.setHex(0x141518);
-              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0x232429);
+              if (n.includes('skin')) m.color.setHex(0xd4a47e);
+              if (n.includes('suit')) m.color.setHex(isLegs ? 0x454952 : 0x16171b);
+              if ((isBody || !isHead) && (n.includes('white') || n.includes('tie'))) m.color.setHex(0x16171b);
+              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0x3b3e46);
             } else if (kind === 'ROCCO') {
-              if (n.includes('lightblue') || n.includes('lightbrown')) m.color.setHex(0x1c7c3e);
-              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0xb83c1c);
-              if (n.includes('red_dark')) m.color.setHex(0x14592c);
+              if (n.includes('skin')) m.color.setHex(0xc9936d);
+              if (n.includes('lightblue') || n.includes('lightbrown') || n.includes('red_dark')) {
+                m.color.setHex(isLegs ? 0x2a2d34 : 0x1b6e38);
+              }
+              if (n.includes('white')) m.color.setHex(0xe9e7e0);
+              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0xb33b1d);
             } else if (kind === 'LUCIA') {
-              if (n.includes('black')) m.color.setHex(0xe5d7bf); // cream blazer
-              if (n.includes('white')) m.color.setHex(0x18191c); // black top
-              if (n.includes('hair') || n.includes('brown')) m.color.setHex(0x16161a);
+              if (n.includes('skin')) m.color.setHex(0xc99268);
+              if (n.includes('black')) m.color.setHex(0xe3d6bd); // Cream fitted blazer & trousers
+              if (isBody && n.includes('white')) m.color.setHex(0x17181c); // Black inner top
+              if (n.includes('hair') || n.includes('brown')) m.color.setHex(0x151519);
             }
           });
         }
@@ -144,28 +247,79 @@
 
       const root = normalizeModel(model, targetH);
 
-      // Attach Dante's round silver glasses + articulated PS2 mouth onto Head bone
+      // Add @mmsitcom signature cast features + natural articulated mouth (no black box mustache)
       const headBone = bones['Head'];
       let mouth = null;
       if (headBone) {
         if (kind === 'DANTE') {
-          const gMat = new THREE.MeshStandardMaterial({ color: 0xdce2ea, metalness: 0.85, roughness: 0.2 });
+          const gMat = new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.80, roughness: 0.22 });
           const glasses = new THREE.Group();
-          const gScale = 0.0042;
-          glasses.scale.setScalar(gScale);
-          glasses.position.set(0, 0.00086, 0.00120);
-          const l = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.009, 6, 14), gMat);
-          l.position.x = -0.09;
-          const r = l.clone(); r.position.x = 0.09;
-          const br = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.012), gMat);
-          glasses.add(l, r, br);
+          glasses.scale.setScalar(0.0042);
+          glasses.position.set(0, 0.00084, 0.00120);
+          const lensMat = new THREE.MeshBasicMaterial({ color: 0x9ec8f0, transparent: true, opacity: 0.18, side: THREE.DoubleSide });
+          for (const sx of [-1, 1]) {
+            const cx = sx * 0.095;
+            const top = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.008, 0.012), gMat);
+            top.position.set(cx, 0.022, 0);
+            const bot = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.006, 0.010), gMat);
+            bot.position.set(cx, -0.022, 0);
+            const outer = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.048, 0.012), gMat);
+            outer.position.set(cx + sx * 0.049, 0, 0);
+            const inner = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.048, 0.012), gMat);
+            inner.position.set(cx - sx * 0.049, 0, 0);
+            const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.092, 0.038), lensMat);
+            lens.position.set(cx, 0, 0.004);
+            glasses.add(top, bot, outer, inner, lens);
+          }
+          const br = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.008, 0.012), gMat);
+          br.position.set(0, 0.012, 0);
+          glasses.add(br);
           headBone.add(glasses);
+
+          // Salt-and-pepper temple accents + subtle trimmed beard stubble contour
+          const greyMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.9 });
+          for (const sx of [-1, 1]) {
+            const temple = new THREE.Mesh(new THREE.BoxGeometry(0.00018, 0.00042, 0.00055), greyMat);
+            temple.position.set(sx * 0.00082, 0.00105, 0.00025);
+            headBone.add(temple);
+          }
+          const beardMat = new THREE.MeshStandardMaterial({ color: 0x5c4c42, roughness: 0.96, transparent: true, opacity: 0.45 });
+          const beard = new THREE.Mesh(new THREE.CylinderGeometry(0.00072, 0.00050, 0.00038, 12, 1, false, -1.1, 2.2), beardMat);
+          beard.position.set(0, 0.00024, 0.00052);
+          headBone.add(beard);
+        } else if (kind === 'LUCIA') {
+          // High black ponytail + gold hoop earrings
+          const hairMat = new THREE.MeshStandardMaterial({ color: 0x151519, roughness: 0.72 });
+          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.00036, 10, 10), hairMat);
+          knot.position.set(0, 0.00115, -0.00110);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.00034, 0.00150, 10), hairMat);
+          tail.position.set(0, 0.00052, -0.00138);
+          tail.rotation.x = Math.PI + 0.25;
+          headBone.add(knot, tail);
+
+          const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
+          for (const sx of [-1, 1]) {
+            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.00016, 0.000028, 8, 14), goldMat);
+            hoop.position.set(sx * 0.00088, 0.00056, 0.00005);
+            hoop.rotation.y = Math.PI / 2;
+            headBone.add(hoop);
+          }
         }
 
-        const mMat = new THREE.MeshBasicMaterial({ color: 0x241310 });
-        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00044, 0.00010, 0.00004), mMat);
-        mouth.position.set(0, 0.00040, 0.00117);
-        mouth.scale.set(0.85, 0.25, 1);
+        // Natural skin-blended lip base + inner speaking cavity (only visible while talking)
+        const lipCol = kind === 'LUCIA' ? 0x9b544c : 0x8f5d50;
+        const lips = new THREE.Mesh(
+          new THREE.BoxGeometry(0.00032, 0.000055, 0.00003),
+          new THREE.MeshStandardMaterial({ color: lipCol, roughness: 0.75 })
+        );
+        lips.position.set(0, 0.00034, 0.00116);
+        headBone.add(lips);
+
+        const gapMat = new THREE.MeshBasicMaterial({ color: 0x2a1210 });
+        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00028, 0.00009, 0.000035), gapMat);
+        mouth.position.set(0, 0.000335, 0.001168);
+        mouth.scale.set(0.85, 0.02, 1);
+        mouth.visible = false;
         headBone.add(mouth);
       }
 
@@ -229,45 +383,72 @@
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
       scene.background = makeSkyTex(isDesert || isOutdoor, isNight);
-      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe4cda4 : 0xbac4cf, 18, 60);
+      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe6d4b3 : 0xbac4cf, 18, 60);
 
-      const floorColor = isDesert ? 0xc8a472 : isOutdoor ? 0x5c7247 : isKitchen ? 0xc2b9a7 : 0x7a593c;
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(60, 60),
-        new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.92 })
-      );
+      let floorMat;
+      if (isDesert || isOutdoor) {
+        floorMat = new THREE.MeshStandardMaterial({
+          map: makeGravelTex(16),
+          color: isDesert ? 0xe8dfd0 : 0xc8ccbe,
+          roughness: 0.96,
+        });
+      } else if (isKitchen) {
+        floorMat = new THREE.MeshStandardMaterial({ color: 0xc2b9a7, roughness: 0.90 });
+      } else {
+        floorMat = new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.85 });
+      }
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       env.add(floor);
 
       if (isOutdoor) {
-        const drive = new THREE.Mesh(
-          new THREE.BoxGeometry(5.8, 0.025, 16),
-          new THREE.MeshStandardMaterial({ color: 0x67686b, roughness: 0.95 })
-        );
-        drive.position.set(0, 0.012, 0);
-        drive.receiveShadow = true;
-        env.add(drive);
-
-        await placeEnvAsset(env, '/assets/house.glb', 4.5, [-4.0, 0, -6.5], 0.25, false);
-        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.65, [2.55, 0, -4.35], -0.42, true);
-        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-2.45, 0, -4.3], 0.2, false);
+        // Weathered ranch house porch behind left shoulder + sedan off to far right
+        await placeEnvAsset(env, '/assets/env_ranch_house.glb', 7.4, [-2.4, 0, -5.8], 0.24, true);
+        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
+        await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
 
         if (isDesert) {
-          for (const [cx, cz, ch, ry] of [[-2.6, -2.6, 2.0, 0.2], [2.9, -3.1, 1.7, -0.5], [4.7, -6.2, 2.3, 1.1]]) {
-            await placeEnvAsset(env, '/assets/cactus.glb', ch, [cx, 0, cz], ry, false);
+          // Ribbed blue vinyl kiddie pool with water (seen in backyard shots)
+          const poolGroup = new THREE.Group();
+          const outerMat = new THREE.MeshStandardMaterial({ color: 0x1a5fa8, roughness: 0.45, side: THREE.DoubleSide });
+          const rimMat = new THREE.MeshStandardMaterial({ color: 0x2a7cd4, roughness: 0.38 });
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.26, 22, 1, true), outerMat);
+          wall.position.y = 0.13; wall.castShadow = true; wall.receiveShadow = true;
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.045, 8, 22), rimMat);
+          rim.rotation.x = Math.PI / 2; rim.position.y = 0.26;
+          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.89, 0.035, 8, 22), outerMat);
+          midRing.rotation.x = Math.PI / 2; midRing.position.y = 0.14;
+          const water = new THREE.Mesh(
+            new THREE.CircleGeometry(0.87, 22),
+            new THREE.MeshStandardMaterial({ color: 0x35b8de, roughness: 0.18, metalness: 0.1 })
+          );
+          water.rotation.x = -Math.PI / 2; water.position.y = 0.21;
+          poolGroup.add(wall, rim, midRing, water);
+          poolGroup.position.set(-2.05, 0, -1.95);
+          env.add(poolGroup);
+
+          for (const [cx, cz, ch, ry] of [[2.35, -3.9, 1.85, -0.35], [4.1, -6.5, 2.25, 0.9]]) {
+            await placeEnvAsset(env, '/assets/env_cactus.glb', ch, [cx, 0, cz], ry, false);
           }
-          const mesa1 = new THREE.Mesh(
-            new THREE.CylinderGeometry(4.0, 7.0, 4.2, 7),
-            new THREE.MeshStandardMaterial({ color: 0xb37854, roughness: 0.95 })
-          );
-          mesa1.position.set(7.5, 2.1, -24);
-          const mesa2 = new THREE.Mesh(
-            new THREE.CylinderGeometry(3.0, 5.5, 3.2, 7),
-            new THREE.MeshStandardMaterial({ color: 0xa46d4c, roughness: 0.95 })
-          );
-          mesa2.position.set(-6.0, 1.6, -28);
-          env.add(mesa1, mesa2);
+
+          // Stratified Monument Valley red sandstone buttes on horizon
+          const mesaMat = new THREE.MeshStandardMaterial({ map: makeMesaCliffTex(), roughness: 0.96 });
+          const makeMesa = (rx, rz, topR, botR, h) => {
+            const g = new THREE.Group();
+            const skirt = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.18, botR, h * 0.48, 9), mesaMat);
+            skirt.position.y = h * 0.24;
+            const cliff = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.92, topR * 1.08, h * 0.52, 8), mesaMat);
+            cliff.position.y = h * 0.74;
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.36, topR * 0.48, h * 0.32, 7), mesaMat);
+            spire.position.set(topR * 0.22, h * 1.08, 0);
+            g.add(skirt, cliff, spire);
+            g.position.set(rx, 0, rz);
+            return g;
+          };
+          env.add(makeMesa(2.6, -24, 3.2, 6.2, 5.4));
+          env.add(makeMesa(-6.2, -29, 3.6, 7.0, 4.6));
+          env.add(makeMesa(9.8, -32, 4.0, 7.8, 4.2));
         }
       } else {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
@@ -281,7 +462,6 @@
         right.position.set(4.8, 2.5, 0); right.receiveShadow = true;
         const baseboard = new THREE.Mesh(new THREE.BoxGeometry(14, 0.14, 0.24), trimMat);
         baseboard.position.set(0, 0.07, -3.58);
-        // Framed wall art
         const artFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.05), new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.7 }));
         artFrame.position.set(-1.35, 2.05, -3.48);
         const artInner = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.64, 0.06), new THREE.MeshStandardMaterial({ color: 0x5c85ad, roughness: 0.85 }));
@@ -299,12 +479,13 @@
         }
       }
 
-      // Hero Episode Prop (AI 3D /episode/prop.glb or live CC0 catalog if present, else upgraded CC0 fallback!)
+      // Hero Episode Prop (stacked on real boat trailer if aquatic vessel!)
       const propUrl = config.hasCustomProp ? '/episode/prop.glb' : pickFallbackPropUrl(config.slug || '', config.props || '');
       try {
         const pGltf = await loadGLB(propUrl);
+        const isBoat = /boat|ship|yacht/.test(propUrl);
         const isLarge = config.hasCustomProp || /boat|couch|house|horse|bathtub|grill|hoop|desk/.test(propUrl);
-        const targetExtent = /boat/.test(propUrl) ? 2.85 : isLarge ? 2.25 : 1.55;
+        const targetExtent = isBoat ? 3.35 : isLarge ? 2.25 : 1.55;
         const needsTable = /food|tv/.test(propUrl);
         const prop = normalizeModel(pGltf.scene, needsTable ? 1.15 : targetExtent, true);
         prop.traverse((o) => {
@@ -314,26 +495,38 @@
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((m) => {
             if (!m) return;
-            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.80);
-            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.12);
+            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.78);
+            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.14);
             if (!m.map && m.color && m.color.r > 0.96 && m.color.g > 0.96 && m.color.b > 0.96) {
               m.color.setHex(0xd8d2c6);
             }
           });
         });
+
         let propY = 0;
-        if (needsTable) {
+        const propX = isBoat ? 0.55 : 0.15;
+        const propZ = isBoat ? -3.15 : -2.85;
+        const propRy = isBoat ? 0.62 : 0.32;
+
+        if (isBoat && isOutdoor) {
+          const trailer = await placeEnvAsset(env, '/assets/env_trailer.glb', 2.95, [propX, 0, propZ], propRy, true);
+          if (trailer) {
+            trailer.updateMatrixWorld(true);
+            const tBox = new THREE.Box3().setFromObject(trailer);
+            propY = (tBox.max.y - tBox.min.y) * 0.42;
+          }
+        } else if (needsTable) {
           const stand = new THREE.Mesh(
             new THREE.BoxGeometry(1.15, 0.56, 0.78),
             new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.85 })
           );
-          stand.position.set(0.15, 0.28, -2.85);
+          stand.position.set(propX, 0.28, propZ);
           stand.castShadow = true; stand.receiveShadow = true;
           env.add(stand);
           propY = 0.56;
         }
-        prop.position.set(0.15, propY, -2.85);
-        prop.rotation.y = /boat/.test(propUrl) ? 0.55 : 0.32;
+        prop.position.set(propX, propY, propZ);
+        prop.rotation.y = propRy;
         env.add(prop);
       } catch (e) {
         console.warn('Prop load failed:', e);
@@ -356,9 +549,9 @@
     window.initScene = async (config) => {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
 
-      const hemi = new THREE.HemisphereLight(0xfff4e0, 0x3f475e, 1.0);
-      const sun = new THREE.DirectionalLight(0xfff6e5, 1.65);
-      sun.position.set(4.5, 8.0, 5.5);
+      const hemi = new THREE.HemisphereLight(0xfff1d6, 0x62584a, 1.05);
+      const sun = new THREE.DirectionalLight(0xfff3db, 1.75);
+      sun.position.set(5.0, 8.5, 5.2);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 1;
@@ -367,8 +560,9 @@
       sun.shadow.camera.right = 7;
       sun.shadow.camera.top = 7;
       sun.shadow.camera.bottom = -7;
-      sun.shadow.bias = -0.001;
-      const rim = new THREE.DirectionalLight(0x8db8ff, 0.5);
+      sun.shadow.bias = -0.0008;
+      sun.shadow.normalBias = 0.02;
+      const rim = new THREE.DirectionalLight(0x9bc4f5, 0.45);
       rim.position.set(-4.5, 3.5, -4.0);
       scene.add(hemi, sun, rim);
 
@@ -382,18 +576,19 @@
       };
 
       if (config.clipNum === 1) {
-        chars.LUCIA.root.position.set(-0.62, 0, 0.35);
-        chars.LUCIA.root.rotation.y = 0.45;
-        chars.DANTE.root.position.set(0.62, 0, 0.28);
-        chars.DANTE.root.rotation.y = -0.45;
+        // Conversational facing blocking matching @mmsitcom
+        chars.LUCIA.root.position.set(-0.46, 0, 0.25);
+        chars.LUCIA.root.rotation.y = 1.08;
+        chars.DANTE.root.position.set(0.48, 0, 0.26);
+        chars.DANTE.root.rotation.y = -1.12;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.ROCCO.root.position.set(-0.82, 0, 0.38);
-        chars.ROCCO.root.rotation.y = 0.45;
-        chars.DANTE.root.position.set(0.0, 0, 0.2);
-        chars.DANTE.root.rotation.y = -0.10;
-        chars.LUCIA.root.position.set(0.84, 0, 0.38);
-        chars.LUCIA.root.rotation.y = -0.52;
+        chars.LUCIA.root.position.set(-0.78, 0, 0.28);
+        chars.LUCIA.root.rotation.y = 0.96;
+        chars.DANTE.root.position.set(-0.24, 0, 0.04);
+        chars.DANTE.root.rotation.y = 0.78;
+        chars.ROCCO.root.position.set(0.58, 0, 0.24);
+        chars.ROCCO.root.rotation.y = -1.12;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -419,79 +614,84 @@
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
 
-        // Articulated PS2 mouth opening while speaking
+        // Articulated lip gap: hidden at rest so no dark mustache rectangle appears
         if (c.mouth) {
           if (isSpeaking) {
             const amp = Math.abs(Math.sin(t * 17.0) * 0.7 + Math.sin(t * 9.5) * 0.3);
-            c.mouth.scale.set(0.85 + amp * 0.25, 0.65 + amp * 2.3, 1);
+            c.mouth.visible = amp > 0.18;
+            c.mouth.scale.set(0.85 + amp * 0.25, 0.35 + amp * 1.45, 1);
           } else {
-            c.mouth.scale.set(0.85, 0.22, 1);
+            c.mouth.visible = false;
+            c.mouth.scale.set(0.85, 0.02, 1);
           }
         }
 
-        // Subtle head & chest animation synced to speech
-        const headNod = isSpeaking ? Math.sin(t * 9.0) * 0.08 : Math.sin(t * 1.4 + name.length) * 0.02;
-        const headTurn = isSpeaking ? Math.sin(t * 3.5) * 0.09 : 0;
+        const headNod = isSpeaking ? Math.sin(t * 8.5) * 0.07 : Math.sin(t * 1.4 + name.length) * 0.015;
+        const headTurn = isSpeaking ? Math.sin(t * 3.2) * 0.06 : 0;
         applyBoneDelta(c, 'Head', headNod, headTurn, 0);
-        applyBoneDelta(c, 'Chest', Math.sin(t * 2.0) * 0.015, 0, 0);
+        applyBoneDelta(c, 'Chest', Math.sin(t * 2.0) * 0.012, 0, 0);
 
         if (name === 'LUCIA') {
           if (config.clipNum === 2 && activeShot && activeShot.is_final) {
-            // Facepalm / exasperated head drop
+            // Exasperated facepalm
             applyBoneDelta(c, 'Head', 0.24, -0.1, 0);
             applyBoneDelta(c, 'UpperArm.R', -0.45, 0.25, 0.85);
             applyBoneDelta(c, 'LowerArm.R', 0, 0, 1.55);
-            applyBoneDelta(c, 'UpperArm.L', -1.32, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.22);
+            applyBoneDelta(c, 'UpperArm.L', -1.50, 0, 0);
+            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.18);
           } else if (isSpeaking) {
-            applyBoneDelta(c, 'UpperArm.R', -0.82 + Math.sin(t * 8.0) * 0.12, 0, 0.25);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.65);
-            applyBoneDelta(c, 'UpperArm.L', -1.28, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.35);
+            // Expressive outstretched pointing arm toward Dante / prop
+            applyBoneDelta(c, 'UpperArm.R', -0.50 + Math.sin(t * 7.5) * 0.08, -0.18, 0.32);
+            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.22);
+            applyBoneDelta(c, 'UpperArm.L', -1.48, 0, 0);
+            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.22);
           } else {
-            applyBoneDelta(c, 'UpperArm.R', -1.32, 0, 0);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.25);
-            applyBoneDelta(c, 'UpperArm.L', -1.32, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.25);
+            applyBoneDelta(c, 'UpperArm.R', -1.50, 0, 0);
+            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.16);
+            applyBoneDelta(c, 'UpperArm.L', -1.50, 0, 0);
+            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.16);
           }
         } else if (name === 'ROCCO') {
           if (isSpeaking) {
-            applyBoneDelta(c, 'UpperArm.L', -0.92 + Math.sin(t * 9.0) * 0.14, 0, -0.35);
+            applyBoneDelta(c, 'UpperArm.L', -0.82 + Math.sin(t * 8.5) * 0.14, 0, -0.28);
             applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.85);
-            applyBoneDelta(c, 'UpperArm.R', -0.92 + Math.cos(t * 9.0) * 0.14, 0, 0.35);
+            applyBoneDelta(c, 'UpperArm.R', -0.82 + Math.cos(t * 8.5) * 0.14, 0, 0.28);
             applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.85);
           } else {
-            applyBoneDelta(c, 'UpperArm.L', -1.32, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.25);
-            applyBoneDelta(c, 'UpperArm.R', -1.32, 0, 0);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.25);
+            applyBoneDelta(c, 'UpperArm.L', -1.48, 0, 0);
+            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.18);
+            applyBoneDelta(c, 'UpperArm.R', -1.48, 0, 0);
+            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.18);
           }
         } else {
-          // Dante calm deadpan + subtle calm shrug when delivering Mm.
-          applyBoneDelta(c, 'UpperArm.L', -1.34, 0, 0);
-          applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.22);
-          applyBoneDelta(c, 'UpperArm.R', isSpeaking ? -1.16 : -1.34, 0, 0);
-          applyBoneDelta(c, 'LowerArm.R', 0, 0, isSpeaking ? 0.52 + Math.sin(t * 4.5) * 0.08 : 0.22);
+          // Dante calm deadpan posture
+          applyBoneDelta(c, 'UpperArm.L', -1.52, 0, 0);
+          applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.15);
+          applyBoneDelta(c, 'UpperArm.R', isSpeaking ? -1.32 : -1.52, 0, 0);
+          applyBoneDelta(c, 'LowerArm.R', 0, 0, isSpeaking ? 0.42 + Math.sin(t * 4.0) * 0.06 : 0.15);
         }
       }
 
       const spk = activeShot ? chars[activeShot.speaker] : chars.DANTE;
       const framing = activeShot ? activeShot.framing : 'wide';
-      const dolly = shotProgress * 0.09;
+      const dolly = shotProgress * 0.08;
 
       if (framing === 'closeup' && spk) {
-        const dir = spk.root.position.x >= 0 ? -0.14 : 0.14;
-        camera.position.set(spk.root.position.x + dir, spk.headY - 0.02, 1.42 - dolly);
-        camera.lookAt(spk.root.position.x, spk.headY - 0.07, spk.root.position.z);
+        // 3/4 conversational angle looking toward speaker's turned face
+        const faceSign = Math.sin(spk.root.rotation.y || 0);
+        const sideOffset = faceSign * 0.56;
+        camera.position.set(spk.root.position.x + sideOffset, spk.headY - 0.05, spk.root.position.z + 1.05 - dolly);
+        camera.lookAt(spk.root.position.x, spk.headY - 0.09, spk.root.position.z);
       } else if (framing === 'medium' && spk) {
-        camera.position.set(spk.root.position.x * 0.55, 1.48, 2.38 - dolly);
-        camera.lookAt(spk.root.position.x * 0.7, 1.28, 0.0);
+        const faceSign = Math.sin(spk.root.rotation.y || 0);
+        camera.position.set(spk.root.position.x * 0.55 + faceSign * 0.35, 1.38, 2.25 - dolly);
+        camera.lookAt(spk.root.position.x * 0.72, 1.20, -0.15);
       } else if (framing === 'twoshot') {
-        camera.position.set(0, 1.50, 3.50 - dolly);
-        camera.lookAt(0, 1.24, -0.3);
+        camera.position.set(0.02, 1.24, 2.95 - dolly);
+        camera.lookAt(0.02, 1.06, -0.4);
       } else {
-        camera.position.set(0, 1.95, 5.70 - dolly * 1.4);
-        camera.lookAt(0, 1.15, -1.2);
+        camera.position.set(0.02, 1.65, 4.95 - dolly * 1.2);
+        camera.lookAt(0.05, 1.10, -1.2);
       }
 
       renderer.render(scene, camera);
