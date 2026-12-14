@@ -1,0 +1,72 @@
+{
+  "slug": "ai-20261214-1405-the-unconventional-bed",
+  "title": "The Unconventional Bed",
+  "location": "bedroom, early morning",
+  "props": "a perfectly normal bed with a visible gap between the bed and the mattress",
+  "prop_prompt": "10x mattress, 1x bed, low poly 3D asset",
+  "caption": "Why is there a gap between my bed and the mattress? \u2014 would you forgive this?",
+  "youtube_title": "The Unconventional Bed \u2014 \"Mm. Well, the gap's for the pillow to sit in.\" #Shorts",
+  "youtube_description": "Why is there a gap between my bed and the mattress? Would you forgive this?\n\nEpisode: The Unconventional Bed\nCast: Dante (\"Mm.\"), Rocco, Lucia\n\n#Shorts #PS2 #AISitcom #Comedy #RetroGaming #LowPoly #3DAnimation",
+  "youtube_tags": [
+    "Shorts",
+    "PS2",
+    "AISitcom",
+    "Comedy",
+    "RetroGaming",
+    "LowPoly",
+    "3DAnimation",
+    "ps2 cutscene",
+    "sitcom",
+    "ai video"
+  ],
+  "clip1_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "LUCIA",
+      "text": "Why is there a gap between my bed and the mattress?"
+    },
+    {
+      "time": "3-5s",
+      "speaker": "DANTE",
+      "text": "Mm. Well, the gap's for the pillow to sit in."
+    },
+    {
+      "time": "5-9s",
+      "speaker": "LUCIA",
+      "text": "What pillow?"
+    },
+    {
+      "time": "9-12s",
+      "speaker": "DANTE",
+      "text": "Mm. The one in the corner, you know."
+    },
+    {
+      "time": "12-15s",
+      "speaker": "LUCIA",
+      "text": "But where is it? Why isn't it here? What? I can't sleep with the mattress not connected to the bed."
+    }
+  ],
+  "clip2_lines": [
+    {
+      "time": "0-3s",
+      "speaker": "LUCIA",
+      "text": "Dante, can you look in the corner?"
+    },
+    {
+      "time": "3-6s",
+      "speaker": "DANTE",
+      "text": "Mm. Yeah, it's in the corner."
+    },
+    {
+      "time": "6-10s",
+      "speaker": "LUCIA",
+      "text": "But it's not touching the bed."
+    },
+    {
+      "time": "10-15s",
+      "speaker": "DANTE",
+      "text": "Mm. It's hanging there, not even touching the mattress."
+    }
+  ],
+  "generated_by": "ollama:qwen2.5:1.5b"
+}
