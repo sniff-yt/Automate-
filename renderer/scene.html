@@ -73,18 +73,19 @@
       if (isNight) {
         g.addColorStop(0, '#090d1c'); g.addColorStop(1, '#242b47');
       } else if (isDesert) {
-        g.addColorStop(0, '#306ec0'); g.addColorStop(0.55, '#8bc1eb'); g.addColorStop(0.86, '#e6ddc7'); g.addColorStop(1, '#ecd3a9');
+        g.addColorStop(0, '#4f91d4'); g.addColorStop(0.52, '#9bc9ec'); g.addColorStop(0.84, '#e6dcc6'); g.addColorStop(1, '#ede0c6');
       } else {
-        g.addColorStop(0, '#467ec2'); g.addColorStop(1, '#d3e2ef');
+        g.addColorStop(0, '#558cd0'); g.addColorStop(1, '#dae7f2');
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       if (!isNight) {
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        ctx.beginPath();
-        ctx.ellipse(65, 68, 46, 9, 0, 0, Math.PI * 2);
-        ctx.ellipse(190, 86, 54, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const wisp = ctx.createLinearGradient(0, 75, 0, 145);
+        wisp.addColorStop(0, 'rgba(255,255,255,0)');
+        wisp.addColorStop(0.5, 'rgba(255,255,255,0.10)');
+        wisp.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = wisp;
+        ctx.fillRect(0, 75, 256, 70);
       }
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -248,7 +249,9 @@
               return;
             }
             if (!n.includes('eye') && !n.includes('glasses')) {
-              m.roughness = Math.max(m.roughness || 0.78, 0.82);
+              m.roughness = Math.max(m.roughness || 0.78, 0.84);
+              if (m.specularColor) m.specularColor.setHex(0x141414);
+              if (typeof m.specularIntensity === 'number') m.specularIntensity = 0.08;
             }
             if (n.includes('outfit_')) {
               m.metalnessMap = null;
@@ -259,51 +262,56 @@
 
             if (kind === 'LUCIA') {
               if (n.includes('outfit_top')) {
-                remapMaterialTexture(m, (d, i, u, v) => {
-                  const r = d[i], g = d[i + 1], b = d[i + 2];
-                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isInnerOrCollar = (v < 0.14 || (v > 0.48 && u < 0.70)) && r > 165 && g > 155 && b > 140;
-                  if (isInnerOrCollar) {
-                    const k = (lum / 235) * 0.13;
-                    d[i] = Math.min(255, 240 * k);
-                    d[i + 1] = Math.min(255, 245 * k);
-                    d[i + 2] = Math.min(255, 265 * k);
-                  } else {
-                    const f = Math.max(0.58, Math.min(1.22, lum / 128));
-                    d[i] = Math.min(255, 232 * f);
-                    d[i + 1] = Math.min(255, 220 * f);
-                    d[i + 2] = Math.min(255, 195 * f);
-                  }
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = Math.max(0.64, Math.min(1.18, 0.44 + lum / 178));
+                  d[i] = Math.min(255, 236 * f);
+                  d[i + 1] = Math.min(255, 224 * f);
+                  d[i + 2] = Math.min(255, 200 * f);
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
                   const f = Math.max(0.68, Math.min(1.18, 0.65 + lum / 170));
-                  d[i] = Math.min(255, 226 * f);
-                  d[i + 1] = Math.min(255, 214 * f);
-                  d[i + 2] = Math.min(255, 189 * f);
+                  d[i] = Math.min(255, 230 * f);
+                  d[i + 1] = Math.min(255, 218 * f);
+                  d[i + 2] = Math.min(255, 193 * f);
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(48, 16 + lum * 0.10);
+                  const v = Math.min(46, 15 + lum * 0.10);
                   d[i] = v; d[i + 1] = v; d[i + 2] = v + 2;
                 });
                 m.color.setHex(0xffffff);
+              } else if (n.includes('skin')) {
+                remapMaterialTexture(m, (d, i, u, v) => {
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  const isDarkLine = lum < 85 && u > 0.25 && u < 0.75 && v < 0.55;
+                  if (!isDarkLine && !(v > 0.68 && u < 0.48 && lum < 120)) {
+                    d[i] = Math.min(255, r * 1.15 + 12);
+                    d[i + 1] = Math.min(255, g * 1.24 + 14);
+                    d[i + 2] = Math.min(255, b * 1.26 + 10);
+                  }
+                });
+              } else if (n.includes('body')) {
+                m.map = null;
+                m.color.setHex(0xcf9b76);
               } else if (n.includes('hair')) {
-                m.color.setHex(0x16161b);
+                m.color.setHex(0x141418);
                 remapMaterialTexture(m, (d, i) => {
-                  d[i] *= 0.22; d[i + 1] *= 0.22; d[i + 2] *= 0.25;
+                  d[i] *= 0.20; d[i + 1] *= 0.20; d[i + 2] *= 0.22;
                 });
               }
             } else if (kind === 'DANTE') {
               if (n.includes('outfit_top')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(54, 16 + lum * 0.10);
-                  d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 4;
+                  const v = Math.min(50, 14 + lum * 0.09);
+                  d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 3;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
@@ -318,18 +326,19 @@
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(50, 16 + lum * 0.10);
+                  const v = Math.min(48, 16 + lum * 0.10);
                   d[i] = v; d[i + 1] = v; d[i + 2] = v + 3;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('hair')) {
-                m.color.setHex(0x5c616c);
-                remapMaterialTexture(m, (d, i) => {
+                m.color.setHex(0x6e737e);
+                remapMaterialTexture(m, (d, i, u, v) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = 0.60 + (lum / 255) * 0.52;
-                  d[i] = Math.min(255, 108 * f);
-                  d[i + 1] = Math.min(255, 113 * f);
-                  d[i + 2] = Math.min(255, 122 * f);
+                  const streak = Math.sin(u * 48 + v * 12) > 0.35 ? 1.28 : 0.72;
+                  const f = (0.56 + (lum / 255) * 0.50) * streak;
+                  d[i] = Math.min(255, 92 * f);
+                  d[i + 1] = Math.min(255, 96 * f);
+                  d[i + 2] = Math.min(255, 104 * f);
                 });
               } else if (n.includes('glasses')) {
                 m.color.setHex(0xc8d0da);
@@ -344,47 +353,62 @@
                   const isGold = r > 125 && (r - b) > 38;
                   const isTee = u > 0.45 && u < 0.75 && v > 0.48 && r > 105 && Math.max(r, g, b) - Math.min(r, g, b) < 25;
                   if (isGold || isTee) {
-                    const wv = Math.min(255, Math.max(195, 185 + lum * 0.30));
-                    d[i] = wv; d[i + 1] = wv - 2; d[i + 2] = wv - 6;
+                    const wv = Math.min(255, Math.max(200, 190 + lum * 0.28));
+                    d[i] = wv; d[i + 1] = wv - 2; d[i + 2] = wv - 5;
                   } else {
-                    const f = Math.max(0.45, Math.min(1.25, 0.50 + lum / 160));
-                    d[i] = Math.min(255, 24 * f);
-                    d[i + 1] = Math.min(255, 122 * f);
-                    d[i + 2] = Math.min(255, 56 * f);
+                    const f = Math.max(0.48, Math.min(1.25, 0.52 + lum / 155));
+                    d[i] = Math.min(255, 22 * f);
+                    d[i + 1] = Math.min(255, 134 * f);
+                    d[i + 2] = Math.min(255, 58 * f);
                   }
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = Math.max(0.48, Math.min(1.2, 0.50 + lum / 165));
-                  d[i] = Math.min(255, 22 * f);
-                  d[i + 1] = Math.min(255, 108 * f);
-                  d[i + 2] = Math.min(255, 50 * f);
+                  const f = Math.max(0.48, Math.min(1.2, 0.52 + lum / 160));
+                  d[i] = Math.min(255, 20 * f);
+                  d[i + 1] = Math.min(255, 118 * f);
+                  d[i + 2] = Math.min(255, 52 * f);
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const wv = Math.min(255, 198 + lum * 0.20);
+                  const wv = Math.min(255, 205 + lum * 0.18);
                   d[i] = wv; d[i + 1] = wv; d[i + 2] = wv - 4;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('skin')) {
-                remapMaterialTexture(m, (d, i) => {
-                  d[i] = Math.min(255, d[i] * 1.22);
-                  d[i + 1] = Math.min(255, d[i + 1] * 1.20);
-                  d[i + 2] = Math.min(255, d[i + 2] * 1.18);
+                remapMaterialTexture(m, (d, i, u, v) => {
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  const inMouthBag = v > 0.67 && u < 0.48 && lum < 115;
+                  const isFacialHair = u > 0.22 && u < 0.78 && v > 0.22 && v < 0.63 && r < 122 && (r - b) < 34 && lum < 105;
+                  if (inMouthBag) {
+                    return;
+                  } else if (isFacialHair) {
+                    d[i] = Math.min(255, 175 * (0.55 + lum / 220));
+                    d[i + 1] = Math.min(255, 78 * (0.55 + lum / 220));
+                    d[i + 2] = Math.min(255, 36 * (0.55 + lum / 220));
+                  } else {
+                    const shade = Math.max(0.74, Math.min(1.12, 0.64 + lum / 340));
+                    d[i] = Math.min(255, 232 * shade);
+                    d[i + 1] = Math.min(255, 180 * shade);
+                    d[i + 2] = Math.min(255, 150 * shade);
+                  }
                 });
+                m.color.setHex(0xffffff);
               } else if (n.includes('body')) {
-                m.color.setHex(0xc99678);
+                m.map = null;
+                m.color.setHex(0xe2ae92);
               } else if (n.includes('hair')) {
-                m.color.setHex(0xc44824);
+                m.color.setHex(0xffffff);
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = 0.72 + (lum / 255) * 0.55;
-                  d[i] = Math.min(255, 185 * f);
-                  d[i + 1] = Math.min(255, 62 * f);
+                  const f = 0.85 + (lum / 255) * 0.45;
+                  d[i] = Math.min(255, 212 * f);
+                  d[i + 1] = Math.min(255, 86 * f);
                   d[i + 2] = Math.min(255, 28 * f);
                 });
               }
@@ -413,7 +437,7 @@
       const root = normalizeModel(model, targetH);
       root.updateMatrixWorld(true);
 
-      // Sleek hair sweep back on Lucia (exposes ears & gold hoops) + Dante black turtleneck arms/neck mask
+      // Sleek sculpted hair, outfit chest mask, mock turtleneck & accessories
       model.traverse((obj) => {
         if (!obj.isMesh) return;
         const mname = (obj.name || '').toLowerCase();
@@ -423,16 +447,73 @@
           if (pos && !pos.normalized) {
             for (let i = 0; i < pos.count; i++) {
               let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-              if (y < 1.63 && Math.abs(x) > 0.068) {
-                const t = Math.min(1, (1.63 - y) / 0.22);
-                x *= 1.0 - 0.58 * t;
-                z = Math.min(z, -0.02 - 0.07 * t);
-                y += 0.03 * t;
-                pos.setXYZ(i, x, y, z);
+              const dx = x, dy = y - 1.635, dz = z + 0.012;
+              const rn = Math.hypot(dx / 0.088, dy / 0.098, dz / 0.096);
+              if (rn > 0.98) {
+                const k = 0.98 / rn;
+                x = dx * k;
+                y = 1.635 + dy * k;
+                z = -0.012 + dz * k;
               }
+              if (y < 1.615 && z > -0.03 && Math.abs(x) > 0.062) {
+                const t = Math.min(1, (1.615 - y) / 0.16);
+                x *= 1.0 - 0.38 * t;
+                z = Math.min(z, -0.028 - 0.04 * t);
+              }
+              pos.setXYZ(i, x, y, z);
             }
             pos.needsUpdate = true;
             obj.geometry.computeVertexNormals();
+          }
+        } else if (kind === 'LUCIA' && (mname.includes('outfit_top') || matName.includes('outfit_top'))) {
+          const geom = obj.geometry;
+          const pos = geom && geom.attributes && geom.attributes.position;
+          const uv = geom && geom.attributes && geom.attributes.uv;
+          const sIdx = geom && geom.attributes && geom.attributes.skinIndex;
+          const sWgt = geom && geom.attributes && geom.attributes.skinWeight;
+          const skBones = obj.skeleton && obj.skeleton.bones;
+          if (pos && uv && sIdx && sWgt && skBones) {
+            const cols = new Float32Array(pos.count * 3);
+            const wp = new THREE.Vector3();
+            for (let i = 0; i < pos.count; i++) {
+              wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              let armWeight = 0;
+              const j0 = sIdx.getX(i), j1 = sIdx.getY(i), j2 = sIdx.getZ(i), j3 = sIdx.getW(i);
+              const w = [sWgt.getX(i), sWgt.getY(i), sWgt.getZ(i), sWgt.getW(i)];
+              [j0, j1, j2, j3].forEach((ji, idx) => {
+                const bn = (skBones[ji] && skBones[ji].name) || '';
+                if (/Arm|ForeArm|Hand/.test(bn)) armWeight += w[idx];
+              });
+              const u = uv.getX(i), v = uv.getY(i);
+              const isSleeve = armWeight > 0.20 || Math.abs(wp.x) > 0.155;
+              const isInnerChestUV = (v < 0.095 && u > 0.40 && u < 0.72) || (v > 0.58 && u < 0.69);
+              const isBlackTop = !isSleeve && isInnerChestUV && wp.y > targetH * 0.62 && wp.z > 0.005;
+              const c = isBlackTop ? [0.055, 0.058, 0.072] : [1.0, 1.0, 1.0];
+              cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
+            }
+            geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { if (m) { m.vertexColors = true; m.needsUpdate = true; } });
+          }
+        } else if (kind === 'DANTE' && (mname.includes('hair') || matName.includes('hair'))) {
+          const geom = obj.geometry;
+          const pos = geom && geom.attributes && geom.attributes.position;
+          if (pos) {
+            const f32 = new Float32Array(pos.count * 3);
+            const wp = new THREE.Vector3();
+            const inv = obj.matrixWorld.clone().invert();
+            for (let i = 0; i < pos.count; i++) {
+              wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              if (wp.z > 0.032 && wp.y < targetH * 0.968) {
+                const t = Math.min(1, (wp.z - 0.032) / 0.055) * Math.min(1, (targetH * 0.968 - wp.y) / 0.07);
+                wp.y += 0.038 * t;
+                wp.z -= 0.026 * t;
+              }
+              wp.applyMatrix4(inv);
+              f32[i * 3] = wp.x; f32[i * 3 + 1] = wp.y; f32[i * 3 + 2] = wp.z;
+            }
+            geom.setAttribute('position', new THREE.BufferAttribute(f32, 3));
+            geom.computeVertexNormals();
           }
         } else if (kind === 'DANTE' && (mname.includes('body') || matName.includes('body'))) {
           const geom = obj.geometry;
@@ -452,8 +533,8 @@
                 const bn = (skBones[ji] && skBones[ji].name) || '';
                 if (/Hand|Thumb|Index|Middle|Ring|Pinky/.test(bn)) handWeight += w[idx];
               });
-              const isBareHand = handWeight > 0.25 || wp.y > targetH * 0.868;
-              const c = isBareHand ? [1.0, 1.0, 1.0] : [0.018, 0.038, 0.062];
+              const isBareHand = handWeight > 0.12 || wp.y > targetH * 0.875;
+              const c = isBareHand ? [1.0, 1.0, 1.0] : [0.016, 0.034, 0.056];
               cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
             }
             geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -463,23 +544,52 @@
         }
       });
 
-      // Attach gold hoop earrings & sleek high ponytail onto sculpted Head bone in real meters
+      // Attach gold hoop earrings + high arched ponytail on Lucia, and mock-turtleneck collar on Dante
       const headBone = bones['Head'];
+      const neckBone = bones['Neck'];
       if (headBone && kind === 'LUCIA') {
         const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
         for (const sx of [-1, 1]) {
-          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0026, 8, 16), goldMat);
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0028, 8, 16), goldMat);
           hoop.position.set(sx * 0.074, 0.024, -0.008);
           hoop.rotation.y = Math.PI / 2;
           headBone.add(hoop);
         }
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0x16161b, roughness: 0.76 });
-        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), hairMat);
-        knot.position.set(0, 0.128, -0.108);
-        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.014, 0.17, 12), hairMat);
-        tail.position.set(0, 0.048, -0.132);
-        tail.rotation.x = 0.22;
-        headBone.add(knot, tail);
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x131317, roughness: 0.72 });
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.005, 8, 16), goldMat);
+        band.position.set(0, 0.168, -0.102);
+        band.rotation.x = -0.55;
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.165, -0.100),
+          new THREE.Vector3(0, 0.214, -0.140),
+          new THREE.Vector3(0, 0.158, -0.184),
+          new THREE.Vector3(0, 0.040, -0.194),
+          new THREE.Vector3(0, -0.085, -0.180),
+        ]);
+        const tailGeom = new THREE.TubeGeometry(tailCurve, 16, 0.042, 12, false);
+        const tPos = tailGeom.attributes.position;
+        const tmpPt = new THREE.Vector3(), cPt = new THREE.Vector3();
+        for (let i = 0; i < tPos.count; i++) {
+          const ringIdx = Math.floor(i / 13);
+          const frac = Math.min(1, ringIdx / 16);
+          tailCurve.getPoint(frac, cPt);
+          tmpPt.fromBufferAttribute(tPos, i).sub(cPt);
+          const taper = frac < 0.25 ? (0.62 + frac * 1.65) : Math.max(0.22, 1.03 - (frac - 0.25) * 1.05);
+          tmpPt.multiplyScalar(taper).add(cPt);
+          tPos.setXYZ(i, tmpPt.x, tmpPt.y, tmpPt.z);
+        }
+        tailGeom.computeVertexNormals();
+        const ponytail = new THREE.Mesh(tailGeom, hairMat);
+        headBone.add(band, ponytail);
+      } else if (neckBone && kind === 'DANTE') {
+        const knitMat = new THREE.MeshStandardMaterial({ color: 0x0d1016, roughness: 0.92, metalness: 0.02 });
+        const neckTube = new THREE.Mesh(new THREE.CylinderGeometry(0.059, 0.071, 0.112, 22), knitMat);
+        neckTube.position.set(0, 0.026, 0.009);
+        neckTube.rotation.x = 0.09;
+        const neckLip = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.007, 10, 22), knitMat);
+        neckLip.position.set(0, 0.080, 0.014);
+        neckLip.rotation.x = Math.PI / 2 + 0.09;
+        neckBone.add(neckTube, neckLip);
       }
 
       root.updateMatrixWorld(true);
@@ -569,46 +679,52 @@
         }
 
         if (isDesert) {
-          // Ribbed blue vinyl kiddie pool with water (seen in backyard shots)
+          // Ribbed blue vinyl kiddie pool with water (visible right-back near trailer & Rocco)
           const poolGroup = new THREE.Group();
           const outerMat = new THREE.MeshStandardMaterial({ color: 0x1a5fa8, roughness: 0.45, side: THREE.DoubleSide });
           const rimMat = new THREE.MeshStandardMaterial({ color: 0x2a7cd4, roughness: 0.38 });
-          const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.26, 22, 1, true), outerMat);
-          wall.position.y = 0.13; wall.castShadow = true; wall.receiveShadow = true;
-          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.045, 8, 22), rimMat);
-          rim.rotation.x = Math.PI / 2; rim.position.y = 0.26;
-          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.89, 0.035, 8, 22), outerMat);
-          midRing.rotation.x = Math.PI / 2; midRing.position.y = 0.14;
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.82, 0.24, 22, 1, true), outerMat);
+          wall.position.y = 0.12; wall.castShadow = true; wall.receiveShadow = true;
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.042, 8, 22), rimMat);
+          rim.rotation.x = Math.PI / 2; rim.position.y = 0.24;
+          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.032, 8, 22), outerMat);
+          midRing.rotation.x = Math.PI / 2; midRing.position.y = 0.13;
           const water = new THREE.Mesh(
-            new THREE.CircleGeometry(0.87, 22),
+            new THREE.CircleGeometry(0.83, 22),
             new THREE.MeshStandardMaterial({ color: 0x35b8de, roughness: 0.18, metalness: 0.1 })
           );
-          water.rotation.x = -Math.PI / 2; water.position.y = 0.21;
+          water.rotation.x = -Math.PI / 2; water.position.y = 0.20;
           poolGroup.add(wall, rim, midRing, water);
-          poolGroup.position.set(-2.05, 0, -1.95);
+          poolGroup.position.set(1.25, 0, -1.78);
           env.add(poolGroup);
 
-          for (const [cx, cz, ch, ry] of [[2.35, -3.9, 1.85, -0.35], [4.1, -6.5, 2.25, 0.9]]) {
+          for (const [cx, cz, ch, ry] of [[-0.22, -3.85, 2.05, 0.25], [3.35, -6.2, 2.30, 0.9]]) {
             await placeEnvAsset(env, '/assets/env_cactus.glb', ch, [cx, 0, cz], ry, false);
           }
 
-          // Stratified Monument Valley red sandstone buttes on horizon
-          const mesaMat = new THREE.MeshStandardMaterial({ map: makeMesaCliffTex(), roughness: 0.96 });
+          // Distant Monument Valley sandstone mesas blended cleanly into desert haze
+          const mesaMat = new THREE.MeshStandardMaterial({
+            map: makeMesaCliffTex(),
+            color: 0xd08e68,
+            roughness: 0.98,
+          });
           const makeMesa = (rx, rz, topR, botR, h) => {
             const g = new THREE.Group();
-            const skirt = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.18, botR, h * 0.48, 9), mesaMat);
-            skirt.position.y = h * 0.24;
-            const cliff = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.92, topR * 1.08, h * 0.52, 8), mesaMat);
-            cliff.position.y = h * 0.74;
-            const spire = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.36, topR * 0.48, h * 0.32, 7), mesaMat);
-            spire.position.set(topR * 0.22, h * 1.08, 0);
-            g.add(skirt, cliff, spire);
+            const skirt = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.15, botR, h * 0.46, 11), mesaMat);
+            skirt.position.y = h * 0.23; skirt.scale.set(1.35, 1.0, 0.72);
+            const cliff = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.88, topR * 1.02, h * 0.44, 10), mesaMat);
+            cliff.position.y = h * 0.66; cliff.scale.set(1.22, 1.0, 0.68);
+            const towerA = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.24, topR * 0.34, h * 0.36, 7), mesaMat);
+            towerA.position.set(-topR * 0.28, h * 0.98, 0);
+            const towerB = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.18, topR * 0.28, h * 0.48, 7), mesaMat);
+            towerB.position.set(topR * 0.34, h * 1.02, 0.2);
+            g.add(skirt, cliff, towerA, towerB);
             g.position.set(rx, 0, rz);
             return g;
           };
-          env.add(makeMesa(2.6, -24, 3.2, 6.2, 5.4));
-          env.add(makeMesa(-6.2, -29, 3.6, 7.0, 4.6));
-          env.add(makeMesa(9.8, -32, 4.0, 7.8, 4.2));
+          env.add(makeMesa(5.6, -40, 3.4, 7.6, 5.2));
+          env.add(makeMesa(-7.4, -44, 3.8, 8.4, 4.6));
+          env.add(makeMesa(15.2, -48, 4.4, 9.2, 4.4));
         }
       } else {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
@@ -655,18 +771,29 @@
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((m) => {
             if (!m) return;
-            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.78);
+            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.74);
             if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.14);
-            if (!m.map && m.color && m.color.r > 0.96 && m.color.g > 0.96 && m.color.b > 0.96) {
+            if (isBoat && m.map) {
+              remapMaterialTexture(m, (d, i) => {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                if (b > r + 10 && lum < 150) {
+                  const f = Math.max(0.75, Math.min(1.05, 0.72 + lum / 320));
+                  d[i] = Math.min(255, 224 * f);
+                  d[i + 1] = Math.min(255, 219 * f);
+                  d[i + 2] = Math.min(255, 208 * f);
+                }
+              });
+            } else if (!m.map && m.color && m.color.r > 0.96 && m.color.g > 0.96 && m.color.b > 0.96) {
               m.color.setHex(0xd8d2c6);
             }
           });
         });
 
         let propY = 0;
-        const propX = isBoat ? 0.55 : 0.15;
+        const propX = isBoat ? 0.72 : 0.15;
         const propZ = isBoat ? -3.15 : -2.85;
-        const propRy = isBoat ? 0.62 : 0.32;
+        const propRy = isBoat ? 0.56 : 0.32;
 
         if (isBoat && isOutdoor) {
           const trailer = await placeEnvAsset(env, '/assets/env_trailer.glb', 2.95, [propX, 0, propZ], propRy, true);
@@ -709,9 +836,9 @@
     window.initScene = async (config) => {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
 
-      const hemi = new THREE.HemisphereLight(0xfff1d6, 0x62584a, 1.05);
-      const sun = new THREE.DirectionalLight(0xfff3db, 1.75);
-      sun.position.set(5.0, 8.5, 5.2);
+      const hemi = new THREE.HemisphereLight(0xfff2db, 0x877660, 1.24);
+      const sun = new THREE.DirectionalLight(0xfff4df, 1.82);
+      sun.position.set(5.2, 8.8, 5.5);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 1;
@@ -722,9 +849,11 @@
       sun.shadow.camera.bottom = -7;
       sun.shadow.bias = -0.0008;
       sun.shadow.normalBias = 0.02;
-      const rim = new THREE.DirectionalLight(0x9bc4f5, 0.45);
+      const bounceFill = new THREE.DirectionalLight(0xffe7c4, 0.52);
+      bounceFill.position.set(-4.2, 2.4, 4.8);
+      const rim = new THREE.DirectionalLight(0x9bc4f5, 0.42);
       rim.position.set(-4.5, 3.5, -4.0);
-      scene.add(hemi, sun, rim);
+      scene.add(hemi, sun, bounceFill, rim);
 
       const env = await buildEnvironment(config);
       scene.add(env);
@@ -737,18 +866,18 @@
 
       if (config.clipNum === 1) {
         // Conversational facing blocking matching @mmsitcom
-        chars.LUCIA.root.position.set(-0.46, 0, 0.25);
-        chars.LUCIA.root.rotation.y = 1.08;
+        chars.LUCIA.root.position.set(-0.48, 0, 0.26);
+        chars.LUCIA.root.rotation.y = 1.02;
         chars.DANTE.root.position.set(0.48, 0, 0.26);
-        chars.DANTE.root.rotation.y = -1.12;
+        chars.DANTE.root.rotation.y = -1.10;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.68, 0, 0.24);
-        chars.LUCIA.root.rotation.y = 0.96;
-        chars.DANTE.root.position.set(-0.22, 0, 0.02);
-        chars.DANTE.root.rotation.y = 0.78;
-        chars.ROCCO.root.position.set(0.46, 0, 0.22);
-        chars.ROCCO.root.rotation.y = -1.10;
+        chars.LUCIA.root.position.set(-0.74, 0, 0.20);
+        chars.LUCIA.root.rotation.y = 1.15;
+        chars.DANTE.root.position.set(-0.48, 0, 0.04);
+        chars.DANTE.root.rotation.y = 1.05;
+        chars.ROCCO.root.position.set(0.38, 0, 0.18);
+        chars.ROCCO.root.rotation.y = -0.36;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -761,9 +890,12 @@
       const { config, chars } = state;
       const shots = config.shots || [];
       let activeShot = shots[shots.length - 1];
-      for (const s of shots) {
+      let shotIdx = shots.length - 1;
+      for (let si = 0; si < shots.length; si++) {
+        const s = shots[si];
         if (t >= s.shot_start && t <= s.shot_end) {
           activeShot = s;
+          shotIdx = si;
           break;
         }
       }
@@ -816,11 +948,17 @@
             applyBoneDelta(c, 'RightForeArm', 0, 0, -1.35);
             applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
             applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
-          } else if (isSpeaking) {
-            // Outstretched pointing/conversational gesture straight toward Dante
-            applyBoneDelta(c, 'RightArm', -0.35 + Math.sin(t * 7.5) * 0.06, 0, -1.28);
+          } else if (isSpeaking && config.clipNum === 1 && shotIdx === 0) {
+            // Iconic Shot 1 boat-pointing pose matching @mmsitcom opening frame
+            applyBoneDelta(c, 'RightArm', -0.35 + Math.sin(t * 7.0) * 0.05, 0, -1.28);
             applyBoneDelta(c, 'RightForeArm', 0, 0, -0.10);
             applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
+          } else if (isSpeaking) {
+            // Natural lower waist-height conversational hand gesture in subsequent dialogue
+            applyBoneDelta(c, 'RightArm', 0.20 + Math.sin(t * 7.0) * 0.04, 0, -0.24);
+            applyBoneDelta(c, 'RightForeArm', -0.35, 0.25, -0.28 - Math.sin(t * 7.0) * 0.06);
+            applyBoneDelta(c, 'LeftArm', 0.38, 0, 0.04);
             applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else {
             applyBoneDelta(c, 'RightArm', 0.40, 0, 0);
@@ -830,15 +968,15 @@
           }
         } else if (name === 'ROCCO') {
           if (isSpeaking) {
-            applyBoneDelta(c, 'LeftArm', -0.25 + Math.sin(t * 8.5) * 0.08, -0.22, 1.05);
-            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.55);
-            applyBoneDelta(c, 'RightArm', -0.25 + Math.cos(t * 8.5) * 0.08, 0.22, -1.05);
-            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.55);
+            applyBoneDelta(c, 'LeftArm', 0.16 + Math.sin(t * 7.5) * 0.05, 0.06, 0.14);
+            applyBoneDelta(c, 'LeftForeArm', -0.22, 0, 0.22 + Math.sin(t * 7.5) * 0.06);
+            applyBoneDelta(c, 'RightArm', 0.16 + Math.cos(t * 7.5) * 0.05, -0.06, -0.14);
+            applyBoneDelta(c, 'RightForeArm', -0.22, 0, -0.22 - Math.cos(t * 7.5) * 0.06);
           } else {
-            applyBoneDelta(c, 'LeftArm', 0.20, 0, 0);
-            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
-            applyBoneDelta(c, 'RightArm', 0.20, 0, 0);
-            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.14);
+            applyBoneDelta(c, 'LeftArm', 0.24, 0, 0.05);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.12);
+            applyBoneDelta(c, 'RightArm', 0.24, 0, -0.05);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.12);
           }
         } else {
           // Dante (T-pose base ws_male.glb): arms relaxed vertically down at sides
@@ -854,21 +992,30 @@
       const dolly = shotProgress * 0.08;
 
       if (framing === 'closeup' && spk) {
-        // 3/4 conversational angle looking toward speaker's turned face
         const faceSign = Math.sin(spk.root.rotation.y || 0);
-        const sideOffset = faceSign * 0.58;
-        camera.position.set(spk.root.position.x + sideOffset, spk.headY - 0.05, spk.root.position.z + 1.18 - dolly);
-        camera.lookAt(spk.root.position.x, spk.headY - 0.09, spk.root.position.z);
+        if (config.clipNum === 1 && shotIdx === 0 && activeShot.speaker === 'LUCIA') {
+          // Waist/knees-up opening shot showing Lucia pointing toward sailboat on trailer
+          camera.position.set(spk.root.position.x + 0.56, spk.headY - 0.18, spk.root.position.z + 2.02 - dolly);
+          camera.lookAt(0.06, spk.headY - 0.36, -0.90);
+        } else {
+          camera.position.set(spk.root.position.x + faceSign * 0.56, spk.headY - 0.08, spk.root.position.z + 1.42 - dolly);
+          camera.lookAt(spk.root.position.x, spk.headY - 0.14, spk.root.position.z);
+        }
       } else if (framing === 'medium' && spk) {
-        const faceSign = Math.sin(spk.root.rotation.y || 0);
-        camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.36, 2.85 - dolly);
-        camera.lookAt(spk.root.position.x * 0.78, 1.18, -0.15);
+        if (config.clipNum === 2) {
+          camera.position.set(spk.root.position.x * 0.22, 1.32, 3.38 - dolly);
+          camera.lookAt(0.02, 1.06, -0.45);
+        } else {
+          const faceSign = Math.sin(spk.root.rotation.y || 0);
+          camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.10 - dolly);
+          camera.lookAt(spk.root.position.x * 0.72, 1.14, -0.25);
+        }
       } else if (framing === 'twoshot') {
-        camera.position.set(0.02, 1.24, 3.15 - dolly);
-        camera.lookAt(0.02, 1.06, -0.4);
+        camera.position.set(0.02, 1.28, 3.45 - dolly);
+        camera.lookAt(0.04, 1.04, -0.45);
       } else {
-        camera.position.set(0.02, 1.65, 5.15 - dolly * 1.2);
-        camera.lookAt(0.02, 1.10, -1.2);
+        camera.position.set(0.02, 1.56, 4.75 - dolly * 1.1);
+        camera.lookAt(0.02, 1.08, -1.0);
       }
 
       renderer.render(scene, camera);
