@@ -20,6 +20,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
     const W = 720;
     const H = 1280;
@@ -36,6 +37,7 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 180);
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
 
     function loadGLB(url) {
       return new Promise((resolve, reject) => {
@@ -181,48 +183,183 @@
       norm.needsUpdate = true;
     }
 
+    function remapMaterialTexture(mat, mapperFn) {
+      try {
+        const tex = mat && mat.map;
+        const img = tex && tex.image;
+        if (!img) return;
+        const w = img.width || img.naturalWidth || 0;
+        const h = img.height || img.naturalHeight || 0;
+        if (!w || !h) return;
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const imData = ctx.getImageData(0, 0, w, h);
+        const d = imData.data;
+        for (let py = 0; py < h; py++) {
+          const ny = py / h;
+          for (let px = 0; px < w; px++) {
+            const idx = (py * w + px) * 4;
+            mapperFn(d, idx, px / w, ny);
+          }
+        }
+        ctx.putImageData(imData, 0, 0);
+        const nt = new THREE.CanvasTexture(cv);
+        nt.colorSpace = tex.colorSpace || THREE.SRGBColorSpace;
+        nt.flipY = tex.flipY;
+        nt.wrapS = tex.wrapS;
+        nt.wrapT = tex.wrapT;
+        nt.needsUpdate = true;
+        mat.map = nt;
+        mat.needsUpdate = true;
+      } catch (e) {
+        console.warn('Texture remap skipped:', e);
+      }
+    }
+
     async function loadCastMember(kind) {
       const url = kind === 'DANTE' ? '/assets/dante.glb' : kind === 'ROCCO' ? '/assets/rocco.glb' : '/assets/lucia.glb';
-      const targetH = kind === 'DANTE' ? 1.79 : kind === 'ROCCO' ? 1.73 : 1.67;
+      const targetH = kind === 'DANTE' ? 1.80 : kind === 'ROCCO' ? 1.74 : 1.67;
       const gltf = await loadGLB(url);
       const model = gltf.scene;
-      if (kind === 'ROCCO') model.scale.set(1.07, 1.0, 1.07);
+      if (kind === 'ROCCO') model.scale.set(1.09, 1.0, 1.09);
 
       const bones = {};
       const restQuats = {};
+      const morphMeshes = [];
 
       model.traverse((obj) => {
         if (obj.isMesh) {
+          const oname = (obj.name || '').toLowerCase();
           obj.castShadow = true;
-          obj.receiveShadow = false; // Prevent low-poly self-shadow acne & chest stripes
-          const isLegs = (obj.name || '').toLowerCase().includes('legs');
-          const isHead = (obj.name || '').toLowerCase().includes('head');
-          const isBody = (obj.name || '').toLowerCase().includes('body');
-          smoothCastGeometry(obj.geometry);
+          obj.receiveShadow = false;
+          if (!obj.isSkinnedMesh) smoothCastGeometry(obj.geometry);
+          if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
+            morphMeshes.push(obj);
+          }
+
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach((m) => {
             if (!m) return;
-            m.flatShading = false;
-            m.roughness = 0.86;
-            m.metalness = 0.02;
             const n = (m.name || '').toLowerCase();
-            if (kind === 'DANTE') {
-              if (n.includes('skin')) m.color.setHex(0xd4a47e);
-              if (n.includes('suit')) m.color.setHex(isLegs ? 0x454952 : 0x16171b);
-              if ((isBody || !isHead) && (n.includes('white') || n.includes('tie'))) m.color.setHex(0x16171b);
-              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0x3b3e46);
-            } else if (kind === 'ROCCO') {
-              if (n.includes('skin')) m.color.setHex(0xc9936d);
-              if (n.includes('lightblue') || n.includes('lightbrown') || n.includes('red_dark')) {
-                m.color.setHex(isLegs ? 0x2a2d34 : 0x1b6e38);
+            if (kind === 'ROCCO' && (n.includes('glasses') || oname.includes('glasses'))) {
+              obj.visible = false;
+              return;
+            }
+            if (!n.includes('eye') && !n.includes('glasses')) {
+              m.roughness = Math.max(m.roughness || 0.78, 0.82);
+            }
+            if (n.includes('outfit_')) {
+              m.metalnessMap = null;
+              m.roughnessMap = null;
+              m.metalness = 0.02;
+              m.roughness = 0.88;
+            }
+
+            if (kind === 'LUCIA') {
+              if (n.includes('outfit_top')) {
+                remapMaterialTexture(m, (d, i, u, v) => {
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  if (v > 0.58 && r > 170 && g > 160 && b > 145) {
+                    const k = (lum / 235) * 0.14;
+                    d[i] = Math.min(255, 255 * k);
+                    d[i + 1] = Math.min(255, 260 * k);
+                    d[i + 2] = Math.min(255, 280 * k);
+                  } else {
+                    const f = Math.max(0.55, Math.min(1.22, lum / 128));
+                    d[i] = Math.min(255, 232 * f);
+                    d[i + 1] = Math.min(255, 220 * f);
+                    d[i + 2] = Math.min(255, 195 * f);
+                  }
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('outfit_bottom')) {
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = Math.max(0.68, Math.min(1.18, 0.65 + lum / 170));
+                  d[i] = Math.min(255, 226 * f);
+                  d[i + 1] = Math.min(255, 214 * f);
+                  d[i + 2] = Math.min(255, 189 * f);
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('hair')) {
+                m.color.setHex(0x16161b);
+                remapMaterialTexture(m, (d, i) => {
+                  d[i] *= 0.22; d[i + 1] *= 0.22; d[i + 2] *= 0.25;
+                });
               }
-              if (n.includes('white')) m.color.setHex(0xe9e7e0);
-              if (n.includes('hair') || n.includes('eyebrows')) m.color.setHex(0xb33b1d);
-            } else if (kind === 'LUCIA') {
-              if (n.includes('skin')) m.color.setHex(0xc99268);
-              if (n.includes('black')) m.color.setHex(0xe3d6bd); // Cream fitted blazer & trousers
-              if (isBody && n.includes('white')) m.color.setHex(0x17181c); // Black inner top
-              if (n.includes('hair') || n.includes('brown')) m.color.setHex(0x151519);
+            } else if (kind === 'DANTE') {
+              if (n.includes('outfit_top')) {
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const v = Math.min(62, 18 + lum * 0.12);
+                  d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 4;
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('outfit_bottom')) {
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = Math.max(0.55, Math.min(1.2, 0.55 + lum / 220));
+                  d[i] = Math.min(255, 68 * f);
+                  d[i + 1] = Math.min(255, 72 * f);
+                  d[i + 2] = Math.min(255, 80 * f);
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('hair')) {
+                m.color.setHex(0x6b707c);
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = 0.65 + (lum / 255) * 0.55;
+                  d[i] = Math.min(255, 115 * f);
+                  d[i + 1] = Math.min(255, 120 * f);
+                  d[i + 2] = Math.min(255, 130 * f);
+                });
+              } else if (n.includes('glasses')) {
+                m.color.setHex(0xc8d0da);
+                m.roughness = 0.25;
+                m.metalness = 0.72;
+              }
+            } else if (kind === 'ROCCO') {
+              if (n.includes('outfit_top')) {
+                remapMaterialTexture(m, (d, i, u, v) => {
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  const isGold = r > 125 && (r - b) > 38;
+                  const isTee = u > 0.45 && u < 0.75 && v > 0.48 && r > 105 && Math.max(r, g, b) - Math.min(r, g, b) < 25;
+                  if (isGold || isTee) {
+                    const wv = Math.min(255, Math.max(195, 185 + lum * 0.30));
+                    d[i] = wv; d[i + 1] = wv - 2; d[i + 2] = wv - 6;
+                  } else {
+                    const f = Math.max(0.45, Math.min(1.25, 0.50 + lum / 160));
+                    d[i] = Math.min(255, 24 * f);
+                    d[i + 1] = Math.min(255, 122 * f);
+                    d[i + 2] = Math.min(255, 56 * f);
+                  }
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('outfit_bottom')) {
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = Math.max(0.48, Math.min(1.2, 0.50 + lum / 165));
+                  d[i] = Math.min(255, 22 * f);
+                  d[i + 1] = Math.min(255, 108 * f);
+                  d[i + 2] = Math.min(255, 50 * f);
+                });
+                m.color.setHex(0xffffff);
+              } else if (n.includes('outfit_footwear')) {
+                m.color.setHex(0xdedcd6);
+              } else if (n.includes('hair')) {
+                m.color.setHex(0xc44824);
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  const f = 0.72 + (lum / 255) * 0.55;
+                  d[i] = Math.min(255, 185 * f);
+                  d[i + 1] = Math.min(255, 62 * f);
+                  d[i + 2] = Math.min(255, 28 * f);
+                });
+              }
             }
           });
         }
@@ -247,71 +384,25 @@
 
       const root = normalizeModel(model, targetH);
 
-      // Add @mmsitcom signature cast features + natural articulated mouth (no black box mustache)
+      // Attach gold hoop earrings & sleek high ponytail onto sculpted Head bone in real meters
       const headBone = bones['Head'];
-      let mouth = null;
-      if (headBone) {
-        if (kind === 'DANTE') {
-          const gMat = new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.80, roughness: 0.22 });
-          const glasses = new THREE.Group();
-          glasses.scale.setScalar(0.0042);
-          glasses.position.set(0, 0.00084, 0.00120);
-          const lensMat = new THREE.MeshBasicMaterial({ color: 0x9ec8f0, transparent: true, opacity: 0.18, side: THREE.DoubleSide });
-          for (const sx of [-1, 1]) {
-            const cx = sx * 0.095;
-            const top = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.008, 0.012), gMat);
-            top.position.set(cx, 0.022, 0);
-            const bot = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.006, 0.010), gMat);
-            bot.position.set(cx, -0.022, 0);
-            const outer = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.048, 0.012), gMat);
-            outer.position.set(cx + sx * 0.049, 0, 0);
-            const inner = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.048, 0.012), gMat);
-            inner.position.set(cx - sx * 0.049, 0, 0);
-            const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.092, 0.038), lensMat);
-            lens.position.set(cx, 0, 0.004);
-            glasses.add(top, bot, outer, inner, lens);
-          }
-          const br = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.008, 0.012), gMat);
-          br.position.set(0, 0.012, 0);
-          glasses.add(br);
-          headBone.add(glasses);
-        } else if (kind === 'LUCIA') {
-          // High black ponytail silhouette behind head + visible gold hoop earrings
-          const hairMat = new THREE.MeshStandardMaterial({ color: 0x151519, roughness: 0.72 });
-          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.00052, 10, 10), hairMat);
-          knot.position.set(0, 0.00142, -0.00158);
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.00046, 0.00190, 10), hairMat);
-          tail.position.set(0, 0.00072, -0.00188);
-          tail.rotation.x = Math.PI + 0.25;
-          headBone.add(knot, tail);
-
-          const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
-          for (const sx of [-1, 1]) {
-            const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.00018, 0.000032, 8, 14), goldMat);
-            hoop.position.set(sx * 0.00102, 0.00055, 0.00005);
-            hoop.rotation.y = Math.PI / 2;
-            headBone.add(hoop);
-          }
+      if (headBone && kind === 'LUCIA') {
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
+        for (const sx of [-1, 1]) {
+          const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0026, 8, 16), goldMat);
+          hoop.position.set(sx * 0.074, 0.024, -0.008);
+          hoop.rotation.y = Math.PI / 2;
+          headBone.add(hoop);
         }
-
-        // Natural skin-blended lip base + inner speaking cavity (only visible while talking)
-        const lipCol = kind === 'LUCIA' ? 0x9b544c : 0x8f5d50;
-        const lips = new THREE.Mesh(
-          new THREE.BoxGeometry(0.00032, 0.000055, 0.00003),
-          new THREE.MeshStandardMaterial({ color: lipCol, roughness: 0.75 })
-        );
-        lips.position.set(0, 0.00034, 0.00116);
-        headBone.add(lips);
-
-        const gapMat = new THREE.MeshBasicMaterial({ color: 0x2a1210 });
-        mouth = new THREE.Mesh(new THREE.BoxGeometry(0.00028, 0.00009, 0.000035), gapMat);
-        mouth.position.set(0, 0.000335, 0.001168);
-        mouth.scale.set(0.85, 0.02, 1);
-        mouth.visible = false;
-        headBone.add(mouth);
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x16161b, roughness: 0.76 });
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), hairMat);
+        knot.position.set(0, 0.128, -0.108);
+        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.014, 0.17, 12), hairMat);
+        tail.position.set(0, 0.048, -0.132);
+        tail.rotation.x = 0.22;
+        headBone.add(knot, tail);
       }
 
-      // Compute head world Y for accurate camera close-ups
       root.updateMatrixWorld(true);
       let headY = targetH * 0.88;
       if (headBone) {
@@ -320,7 +411,7 @@
         headY = hp.y + 0.04;
       }
 
-      return { root, bones, restQuats, headY, mouth };
+      return { root, bones, restQuats, headY, morphMeshes, isTpose: kind === 'DANTE' };
     }
 
     function pickFallbackPropUrl(slug, propText) {
@@ -601,64 +692,81 @@
       const shotDur = Math.max(0.1, (activeShot.shot_end || 1) - (activeShot.shot_start || 0));
       const shotProgress = Math.max(0, Math.min(1, (t - activeShot.shot_start) / shotDur));
 
+      const setMorph = (ch, key, val) => {
+        for (const m of (ch.morphMeshes || [])) {
+          const idx = m.morphTargetDictionary && m.morphTargetDictionary[key];
+          if (idx !== undefined) m.morphTargetInfluences[idx] = val;
+        }
+      };
+
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
+        const amp = isSpeaking ? Math.abs(Math.sin(t * 17.0) * 0.7 + Math.sin(t * 9.5) * 0.3) : 0;
 
-        // Articulated lip gap: hidden at rest so no dark mustache rectangle appears
-        if (c.mouth) {
-          if (isSpeaking) {
-            const amp = Math.abs(Math.sin(t * 17.0) * 0.7 + Math.sin(t * 9.5) * 0.3);
-            c.mouth.visible = amp > 0.18;
-            c.mouth.scale.set(0.85 + amp * 0.25, 0.35 + amp * 1.45, 1);
-          } else {
-            c.mouth.visible = false;
-            c.mouth.scale.set(0.85, 0.02, 1);
-          }
+        // Real 3D lip-sync & ARKit facial expressions
+        const openAmt = isSpeaking ? (0.14 + amp * (name === 'ROCCO' ? 0.72 : name === 'DANTE' ? 0.36 : 0.56)) : 0;
+        setMorph(c, 'mouthOpen', openAmt);
+        setMorph(c, 'jawOpen', isSpeaking ? 0.10 + amp * 0.42 : 0);
+        const blink = ((t + name.length * 0.73) % 3.4) > 3.28 ? 1.0 : 0.0;
+        setMorph(c, 'eyeBlinkLeft', blink);
+        setMorph(c, 'eyeBlinkRight', blink);
+
+        if (name === 'LUCIA') {
+          setMorph(c, 'browDownLeft', 0.45);
+          setMorph(c, 'browDownRight', 0.45);
+          setMorph(c, 'eyeSquintLeft', 0.25);
+          setMorph(c, 'eyeSquintRight', 0.25);
+          setMorph(c, 'mouthSmile', 0.0);
+        } else if (name === 'ROCCO') {
+          setMorph(c, 'mouthSmile', 0.65);
+        } else {
+          setMorph(c, 'eyeSquintLeft', 0.25);
+          setMorph(c, 'eyeSquintRight', 0.25);
+          setMorph(c, 'mouthSmile', 0.04);
         }
 
-        const headNod = isSpeaking ? Math.sin(t * 8.5) * 0.07 : Math.sin(t * 1.4 + name.length) * 0.015;
-        const headTurn = isSpeaking ? Math.sin(t * 3.2) * 0.06 : 0;
+        const headNod = isSpeaking ? Math.sin(t * 8.0) * 0.06 : Math.sin(t * 1.4 + name.length) * 0.015;
+        const headTurn = isSpeaking ? Math.sin(t * 3.0) * 0.05 : 0;
         applyBoneDelta(c, 'Head', headNod, headTurn, 0);
-        applyBoneDelta(c, 'Chest', Math.sin(t * 2.0) * 0.012, 0, 0);
+        applyBoneDelta(c, 'Spine2', Math.sin(t * 2.0) * 0.012, 0, 0);
 
         if (name === 'LUCIA') {
           if (config.clipNum === 2 && activeShot && activeShot.is_final) {
-            // Exasperated facepalm
-            applyBoneDelta(c, 'Head', 0.24, -0.1, 0);
-            applyBoneDelta(c, 'UpperArm.R', -0.45, 0.25, 0.85);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 1.55);
-            applyBoneDelta(c, 'UpperArm.L', -1.50, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.18);
+            applyBoneDelta(c, 'Head', 0.22, -0.08, 0);
+            applyBoneDelta(c, 'RightArm', -0.35, 0, -1.25);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -1.35);
+            applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else if (isSpeaking) {
-            // Chest-level conversational gesture toward Dante
-            applyBoneDelta(c, 'UpperArm.R', -0.94 + Math.sin(t * 7.5) * 0.08, -0.14, 0.22);
-            applyBoneDelta(c, 'LowerArm.R', -0.52, 0, 0.48);
-            applyBoneDelta(c, 'UpperArm.L', -1.48, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.20);
+            // Outstretched pointing/conversational gesture straight toward Dante
+            applyBoneDelta(c, 'RightArm', -0.35 + Math.sin(t * 7.5) * 0.06, 0, -1.28);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.10);
+            applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else {
-            applyBoneDelta(c, 'UpperArm.R', -1.50, 0, 0);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.16);
-            applyBoneDelta(c, 'UpperArm.L', -1.50, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.16);
+            applyBoneDelta(c, 'RightArm', 0.40, 0, 0);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.14);
+            applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           }
         } else if (name === 'ROCCO') {
           if (isSpeaking) {
-            applyBoneDelta(c, 'UpperArm.L', -0.82 + Math.sin(t * 8.5) * 0.14, 0, -0.28);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.85);
-            applyBoneDelta(c, 'UpperArm.R', -0.82 + Math.cos(t * 8.5) * 0.14, 0, 0.28);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.85);
+            applyBoneDelta(c, 'LeftArm', -0.25 + Math.sin(t * 8.5) * 0.08, -0.22, 1.05);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.55);
+            applyBoneDelta(c, 'RightArm', -0.25 + Math.cos(t * 8.5) * 0.08, 0.22, -1.05);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.55);
           } else {
-            applyBoneDelta(c, 'UpperArm.L', -1.48, 0, 0);
-            applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.18);
-            applyBoneDelta(c, 'UpperArm.R', -1.48, 0, 0);
-            applyBoneDelta(c, 'LowerArm.R', 0, 0, 0.18);
+            applyBoneDelta(c, 'LeftArm', 0.20, 0, 0);
+            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
+            applyBoneDelta(c, 'RightArm', 0.20, 0, 0);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.14);
           }
         } else {
-          // Dante calm deadpan posture
-          applyBoneDelta(c, 'UpperArm.L', -1.52, 0, 0);
-          applyBoneDelta(c, 'LowerArm.L', 0, 0, -0.15);
-          applyBoneDelta(c, 'UpperArm.R', isSpeaking ? -1.32 : -1.52, 0, 0);
-          applyBoneDelta(c, 'LowerArm.R', 0, 0, isSpeaking ? 0.42 + Math.sin(t * 4.0) * 0.06 : 0.15);
+          // Dante (T-pose base ws_male.glb): arms relaxed vertically down at sides
+          applyBoneDelta(c, 'LeftArm', 0, 0, -1.42);
+          applyBoneDelta(c, 'LeftForeArm', 0, 0.18, 0);
+          applyBoneDelta(c, 'RightArm', 0, isSpeaking ? 0.35 : 0, isSpeaking ? 1.25 : 1.42);
+          applyBoneDelta(c, 'RightForeArm', 0, isSpeaking ? 0.45 + Math.sin(t * 4.0) * 0.05 : -0.18, 0);
         }
       }
 
