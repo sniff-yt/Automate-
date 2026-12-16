@@ -340,15 +340,23 @@
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('hair')) {
+                const hCv = document.createElement('canvas');
+                hCv.width = 128; hCv.height = 128;
+                const hCtx = hCv.getContext('2d');
+                hCtx.fillStyle = '#252830';
+                hCtx.fillRect(0, 0, 128, 128);
+                for (let sx = 0; sx < 128; sx += 3) {
+                  const isEdge = sx < 24 || sx > 104 || ((sx * 7) % 19) < 5;
+                  hCtx.fillStyle = isEdge ? 'rgba(150, 156, 168, 0.55)' : 'rgba(18, 20, 26, 0.48)';
+                  hCtx.fillRect(sx, 0, 2, 128);
+                }
+                const hTex = new THREE.CanvasTexture(hCv);
+                hTex.colorSpace = THREE.SRGBColorSpace;
+                hTex.needsUpdate = true;
+                m.map = hTex;
                 m.color.setHex(0xffffff);
-                remapMaterialTexture(m, (d, i, u, v) => {
-                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const isSilver = (u < 0.20 || u > 0.80 || Math.sin(u * 46 + v * 14) > 0.55);
-                  const tone = isSilver ? (102 + (lum / 255) * 30) : (40 + (lum / 255) * 24);
-                  d[i] = Math.min(255, tone);
-                  d[i + 1] = Math.min(255, tone + 2);
-                  d[i + 2] = Math.min(255, tone + 6);
-                });
+                m.roughness = 0.72;
+                m.needsUpdate = true;
               } else if (n.includes('glasses')) {
                 m.color.setHex(0xc8d0da);
                 m.roughness = 0.25;
@@ -392,7 +400,7 @@
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const inMouthBag = v > 0.66 && u < 0.47 && lum < 120;
+                  const inMouthBag = v > 0.66 && v < 0.85 && u < 0.45 && lum < 82;
                   const isEyeCrease = v < 0.37 && u > 0.30 && u < 0.70 && lum < 62;
                   const isFacialHair = !isEyeCrease && u > 0.20 && u < 0.80 && v > 0.22 && v < 0.64 && lum < 78 && (r - b) < 76;
                   if (inMouthBag) {
@@ -405,7 +413,7 @@
                     d[i + 1] = Math.min(255, 64 * k);
                     d[i + 2] = Math.min(255, 28 * k);
                   } else {
-                    const shade = Math.max(0.78, Math.min(1.12, 0.66 + lum / 340));
+                    const shade = Math.max(0.80, Math.min(1.12, 0.72 + lum / 360));
                     d[i] = Math.min(255, 234 * shade);
                     d[i + 1] = Math.min(255, 182 * shade);
                     d[i + 2] = Math.min(255, 152 * shade);
@@ -542,14 +550,14 @@
             const inv = obj.matrixWorld.clone().invert();
             const pivY = danteHeadMaxY - 0.105;
             const pivZ = danteHeadCz - 0.012;
-            const ang = -0.21;
+            const ang = -0.31;
             const ca = Math.cos(ang), sa = Math.sin(ang);
             for (let i = 0; i < pos.count; i++) {
               wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
               const dy = wp.y - pivY;
               const dz = wp.z - pivZ;
-              wp.y = pivY + (dy * ca - dz * sa) + 0.007;
-              wp.z = pivZ + (dy * sa + dz * ca) - 0.010;
+              wp.y = pivY + (dy * ca - dz * sa) + 0.011;
+              wp.z = pivZ + (dy * sa + dz * ca) - 0.015;
               wp.applyMatrix4(inv);
               f32[i * 3] = wp.x; f32[i * 3 + 1] = wp.y; f32[i * 3 + 2] = wp.z;
             }
@@ -779,27 +787,27 @@
             env.add(sg);
           }
 
-          // Distant broad Monument Valley sandstone mesas blended into desert horizon haze
+          // Distant broad Monument Valley sandstone mesas visible along desert horizon
           const mesaMat = new THREE.MeshStandardMaterial({
             map: makeMesaCliffTex(),
-            color: 0xc98862,
-            roughness: 0.98,
+            color: 0xc06844,
+            roughness: 0.96,
           });
           const makeMesa = (rx, rz, topR, botR, h) => {
             const g = new THREE.Group();
-            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.45, botR * 1.35, h * 0.48, 12), mesaMat);
-            talus.position.y = h * 0.24; talus.scale.set(1.55, 1.0, 0.65);
-            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.15, topR * 1.28, h * 0.34, 10), mesaMat);
-            plateau.position.set(-topR * 0.1, h * 0.62, 0); plateau.scale.set(1.42, 1.0, 0.62);
-            const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.36, topR * 0.56, h * 0.28, 8), mesaMat);
-            butte.position.set(topR * 0.45, h * 0.88, 0); butte.scale.set(1.18, 1.0, 0.72);
+            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.42, botR * 1.32, h * 0.48, 12), mesaMat);
+            talus.position.y = h * 0.24; talus.scale.set(1.52, 1.0, 0.65);
+            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.12, topR * 1.24, h * 0.34, 10), mesaMat);
+            plateau.position.set(-topR * 0.1, h * 0.62, 0); plateau.scale.set(1.38, 1.0, 0.62);
+            const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.30, topR * 0.50, h * 0.32, 8), mesaMat);
+            butte.position.set(topR * 0.42, h * 0.90, 0); butte.scale.set(1.12, 1.0, 0.68);
             g.add(talus, plateau, butte);
             g.position.set(rx, 0, rz);
             return g;
           };
-          env.add(makeMesa(6.8, -46, 3.8, 8.8, 5.0));
-          env.add(makeMesa(-8.4, -50, 4.2, 9.5, 4.4));
-          env.add(makeMesa(16.5, -52, 4.8, 10.5, 4.6));
+          env.add(makeMesa(4.6, -32, 3.2, 7.2, 5.8));
+          env.add(makeMesa(-6.2, -36, 3.6, 8.2, 5.2));
+          env.add(makeMesa(12.8, -38, 4.2, 9.0, 5.4));
         }
       } else {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
@@ -1078,8 +1086,8 @@
         }
       } else if (framing === 'medium' && spk) {
         if (config.clipNum === 2) {
-          camera.position.set(-0.14, 1.28, 4.04 - dolly);
-          camera.lookAt(-0.12, 1.04, -0.50);
+          camera.position.set(-0.20, 1.28, 4.18 - dolly);
+          camera.lookAt(-0.16, 1.04, -0.50);
         } else {
           const faceSign = Math.sin(spk.root.rotation.y || 0);
           camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.10 - dolly);
