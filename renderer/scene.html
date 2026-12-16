@@ -73,19 +73,19 @@
       if (isNight) {
         g.addColorStop(0, '#090d1c'); g.addColorStop(1, '#242b47');
       } else if (isDesert) {
-        g.addColorStop(0, '#4f91d4'); g.addColorStop(0.52, '#9bc9ec'); g.addColorStop(0.84, '#e6dcc6'); g.addColorStop(1, '#ede0c6');
+        g.addColorStop(0, '#6baed6'); g.addColorStop(0.50, '#add4e8'); g.addColorStop(0.82, '#ece1ca'); g.addColorStop(1, '#f0e4cd');
       } else {
-        g.addColorStop(0, '#558cd0'); g.addColorStop(1, '#dae7f2');
+        g.addColorStop(0, '#5d95cf'); g.addColorStop(1, '#dde8f2');
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       if (!isNight) {
-        const wisp = ctx.createLinearGradient(0, 75, 0, 145);
+        const wisp = ctx.createLinearGradient(0, 70, 0, 155);
         wisp.addColorStop(0, 'rgba(255,255,255,0)');
-        wisp.addColorStop(0.5, 'rgba(255,255,255,0.10)');
+        wisp.addColorStop(0.5, 'rgba(255,255,255,0.12)');
         wisp.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = wisp;
-        ctx.fillRect(0, 75, 256, 70);
+        ctx.fillRect(0, 70, 256, 85);
       }
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -96,15 +96,15 @@
       const cv = document.createElement('canvas');
       cv.width = 1024; cv.height = 1024;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#9d8e7a';
+      ctx.fillStyle = '#a3927c';
       ctx.fillRect(0, 0, 1024, 1024);
       let s = 1337;
       const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-      for (let i = 0; i < 38000; i++) {
+      for (let i = 0; i < 42000; i++) {
         const x = rnd() * 1024, y = rnd() * 1024;
-        const r = 1.0 + rnd() * 3.0;
+        const r = 1.0 + rnd() * 3.1;
         const c = rnd();
-        ctx.fillStyle = c < 0.20 ? '#65584a' : c < 0.45 ? '#80715f' : c < 0.72 ? '#a99984' : c < 0.90 ? '#c2b39c' : '#d6cab6';
+        ctx.fillStyle = c < 0.20 ? '#685a4b' : c < 0.45 ? '#847461' : c < 0.72 ? '#ad9c86' : c < 0.90 ? '#c6b69f' : '#dad0bd';
         ctx.fillRect(x, y, r, r * (0.7 + rnd() * 0.4));
       }
       const tex = new THREE.CanvasTexture(cv);
@@ -118,12 +118,12 @@
       const cv = document.createElement('canvas');
       cv.width = 256; cv.height = 256;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#7e5c3e';
+      ctx.fillStyle = '#8b6f52';
       ctx.fillRect(0, 0, 256, 256);
       for (let y = 0; y < 256; y += 32) {
-        ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,220,180,0.08)' : 'rgba(20,10,0,0.08)';
+        ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,225,190,0.08)' : 'rgba(20,10,0,0.08)';
         ctx.fillRect(0, y, 256, 30);
-        ctx.fillStyle = 'rgba(40,25,12,0.45)';
+        ctx.fillStyle = 'rgba(42,28,16,0.42)';
         ctx.fillRect(0, y + 30, 256, 2);
       }
       const tex = new THREE.CanvasTexture(cv);
@@ -133,26 +133,73 @@
       return tex;
     }
 
+    function makeRanchSidingTex() {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#bda88d';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 22) {
+        const shade = ((y * 13) % 7) - 3;
+        ctx.fillStyle = `rgb(${186 + shade},${165 + shade},${138 + shade})`;
+        ctx.fillRect(0, y, 256, 20);
+        ctx.fillStyle = 'rgba(58,44,30,0.34)';
+        ctx.fillRect(0, y + 20, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    function makeShingleRoofTex() {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#9b8162';
+      ctx.fillRect(0, 0, 256, 256);
+      let s = 7071;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      for (let row = 0; row < 16; row++) {
+        const y = row * 16;
+        const off = (row % 2) * 14;
+        for (let x = -14; x < 256; x += 28) {
+          const v = 138 + Math.floor(rnd() * 34);
+          ctx.fillStyle = `rgb(${v + 18},${v},${v - 24})`;
+          ctx.fillRect(x + off, y, 27, 15);
+          ctx.fillStyle = 'rgba(38,26,16,0.38)';
+          ctx.fillRect(x + off, y + 15, 28, 1);
+          ctx.fillRect(x + off + 27, y, 1, 16);
+        }
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 3);
+      return tex;
+    }
+
     function makeMesaCliffTex() {
       const cv = document.createElement('canvas');
       cv.width = 256; cv.height = 256;
       const ctx = cv.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0.0, '#964228');
-      g.addColorStop(0.28, '#b85a38');
-      g.addColorStop(0.55, '#8f3f26');
-      g.addColorStop(0.80, '#c7744a');
-      g.addColorStop(1.0, '#a66544');
+      g.addColorStop(0.0, '#aa4e31');
+      g.addColorStop(0.28, '#c66844');
+      g.addColorStop(0.55, '#9d452a');
+      g.addColorStop(0.80, '#cf7d52');
+      g.addColorStop(1.0, '#b5704c');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       let s = 4242;
       const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-      for (let i = 0; i < 60; i++) {
-        ctx.fillStyle = rnd() > 0.5 ? 'rgba(55,18,10,0.22)' : 'rgba(235,170,120,0.16)';
+      for (let i = 0; i < 64; i++) {
+        ctx.fillStyle = rnd() > 0.5 ? 'rgba(62,20,12,0.22)' : 'rgba(238,175,126,0.18)';
         ctx.fillRect(0, rnd() * 256, 256, 2 + rnd() * 5);
       }
       for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = 'rgba(45,15,8,0.20)';
+        ctx.fillStyle = 'rgba(48,16,8,0.18)';
         ctx.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 4, 24 + rnd() * 50);
       }
       const tex = new THREE.CanvasTexture(cv);
@@ -261,93 +308,144 @@
               m.roughness = 0.88;
             }
 
+            if (n.includes('lucia_blazer')) {
+              m.metalness = 0.0;
+              m.roughness = 0.90;
+              m.color.setHex(0xffffff);
+            }
+
             if (kind === 'LUCIA') {
               if (n.includes('outfit_top')) {
+                // Trimmed strictly to inner fitted scoop-neck tee -> solid matte jet black
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = Math.max(0.66, Math.min(1.18, 0.46 + lum / 176));
-                  d[i] = Math.min(255, 242 * f);
-                  d[i + 1] = Math.min(255, 234 * f);
-                  d[i + 2] = Math.min(255, 214 * f);
+                  const v = Math.min(34, 12 + lum * 0.06);
+                  d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 4;
                 });
+                m.normalMap = null;
+                m.roughness = 0.94;
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = Math.max(0.70, Math.min(1.18, 0.66 + lum / 170));
-                  d[i] = Math.min(255, 238 * f);
-                  d[i + 1] = Math.min(255, 230 * f);
-                  d[i + 2] = Math.min(255, 210 * f);
+                  const f = Math.max(0.76, Math.min(1.14, 0.72 + lum / 210));
+                  d[i] = Math.min(255, 236 * f);
+                  d[i + 1] = Math.min(255, 228 * f);
+                  d[i + 2] = Math.min(255, 208 * f);
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(46, 15 + lum * 0.10);
-                  d[i] = v; d[i + 1] = v; d[i + 2] = v + 2;
+                  const v = Math.min(42, 14 + lum * 0.09);
+                  d[i] = v; d[i + 1] = v; d[i + 2] = v + 3;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('skin')) {
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isDarkLine = lum < 85 && u > 0.25 && u < 0.75 && v < 0.55;
-                  if (!isDarkLine && !(v > 0.68 && u < 0.48 && lum < 120)) {
-                    d[i] = Math.min(255, r * 1.15 + 12);
-                    d[i + 1] = Math.min(255, g * 1.24 + 14);
-                    d[i + 2] = Math.min(255, b * 1.26 + 10);
+                  const isBrow = u > 0.33 && u < 0.67 && v > 0.24 && v < 0.33 && lum < 135;
+                  const isEyeWingHighlight = u > 0.31 && u < 0.69 && v > 0.29 && v < 0.39 && lum > 170;
+                  const isLip = Math.abs(u - 0.50) < 0.11 && v > 0.45 && v < 0.53 && (r - b) > 25 && lum < 165;
+                  if (isBrow) {
+                    d[i] = 24; d[i + 1] = 18; d[i + 2] = 16;
+                  } else if (isEyeWingHighlight) {
+                    d[i] = 198; d[i + 1] = 148; d[i + 2] = 112;
+                  } else if (isLip) {
+                    d[i] = Math.min(255, r * 0.78);
+                    d[i + 1] = Math.min(255, g * 0.72);
+                    d[i + 2] = Math.min(255, b * 0.72);
+                  } else if (!(v > 0.68 && u < 0.48 && lum < 120)) {
+                    const sh = Math.max(0.76, Math.min(1.08, 0.72 + lum / 340));
+                    d[i] = Math.min(255, 206 * sh);
+                    d[i + 1] = Math.min(255, 154 * sh);
+                    d[i + 2] = Math.min(255, 114 * sh);
                   }
                 });
+                m.color.setHex(0xffffff);
               } else if (n.includes('body')) {
                 m.map = null;
-                m.color.setHex(0xcf9b76);
+                m.color.setHex(0xc8956e);
               } else if (n.includes('hair')) {
-                m.color.setHex(0x141418);
+                m.color.setHex(0x131317);
                 remapMaterialTexture(m, (d, i) => {
-                  d[i] *= 0.18; d[i + 1] *= 0.18; d[i + 2] *= 0.20;
+                  d[i] *= 0.16; d[i + 1] *= 0.16; d[i + 2] *= 0.18;
                 });
               }
             } else if (kind === 'DANTE') {
               if (n.includes('outfit_top')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(48, 14 + lum * 0.08);
+                  const v = Math.min(34, 13 + lum * 0.06);
                   d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 3;
                 });
+                m.normalMap = null;
+                m.roughness = 0.94;
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
-                remapMaterialTexture(m, (d, i) => {
+                remapMaterialTexture(m, (d, i, u, v) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = Math.max(0.55, Math.min(1.2, 0.55 + lum / 220));
-                  d[i] = Math.min(255, 68 * f);
-                  d[i + 1] = Math.min(255, 72 * f);
-                  d[i + 2] = Math.min(255, 80 * f);
+                  const isBeltStrip = (v > 0.865 && u < 0.72) || (v < 0.062 && u > 0.45);
+                  const isBuckle = v > 0.865 && u < 0.24 && lum > 102;
+                  if (isBuckle) {
+                    d[i] = 205; d[i + 1] = 210; d[i + 2] = 218;
+                  } else if (isBeltStrip) {
+                    const bv = Math.min(36, 15 + lum * 0.08);
+                    d[i] = bv; d[i + 1] = bv; d[i + 2] = bv + 2;
+                  } else {
+                    const f = Math.max(0.62, Math.min(1.22, 0.58 + lum / 170));
+                    d[i] = Math.min(255, 70 * f);
+                    d[i + 1] = Math.min(255, 74 * f);
+                    d[i + 2] = Math.min(255, 80 * f);
+                  }
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const v = Math.min(48, 16 + lum * 0.10);
+                  const v = Math.min(44, 15 + lum * 0.09);
                   d[i] = v; d[i + 1] = v; d[i + 2] = v + 3;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('skin')) {
                 remapMaterialTexture(m, (d, i, u, v) => {
-                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  if (v > 0.642 && (u > 0.465 || lum > 136)) {
-                    d[i] = 17; d[i + 1] = 19; d[i + 2] = 24;
+                  const r = d[i], g = d[i + 1], b = d[i + 2];
+                  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                  if (v > 0.635 && (u > 0.465 || lum > 132)) {
+                    d[i] = 16; d[i + 1] = 18; d[i + 2] = 22;
+                    return;
+                  }
+                  const du = u - 0.50;
+                  const inLipBand = Math.abs(du) < 0.098 && v > 0.440 && v < 0.515;
+                  const inJaw = Math.abs(du) < 0.26 && v > 0.385 && v < 0.605 && ((v > 0.440) || Math.abs(du) > 0.185);
+                  const inStache = Math.abs(du) < 0.092 && v > 0.425 && v < 0.452;
+                  if (!inLipBand && (inJaw || inStache)) {
+                    const edgeFade = inStache ? 0.55 : Math.min(1.0, (0.605 - v) * 14.0) * Math.min(1.0, (0.26 - Math.abs(du)) * 14.0);
+                    const hsh = (Math.floor(u * 256) * 73856093 ^ Math.floor(v * 256) * 19349663) & 255;
+                    const isSilver = hsh < 68;
+                    const sr = isSilver ? 156 : 42;
+                    const sg = isSilver ? 160 : 40;
+                    const sb = isSilver ? 168 : 42;
+                    const blend = (0.34 + (hsh % 25) * 0.008) * edgeFade;
+                    d[i] = Math.round(r * (1 - blend) + sr * blend);
+                    d[i + 1] = Math.round(g * (1 - blend) + sg * blend);
+                    d[i + 2] = Math.round(b * (1 - blend) + sb * blend);
                   }
                 });
                 m.color.setHex(0xffffff);
+              } else if (n.includes('body')) {
+                m.map = null;
+                m.color.setHex(0xbf8f6c);
               } else if (n.includes('hair')) {
                 const hCv = document.createElement('canvas');
                 hCv.width = 128; hCv.height = 128;
                 const hCtx = hCv.getContext('2d');
-                hCtx.fillStyle = '#252830';
+                hCtx.fillStyle = '#23262d';
                 hCtx.fillRect(0, 0, 128, 128);
                 for (let sx = 0; sx < 128; sx += 3) {
-                  const isEdge = sx < 24 || sx > 104 || ((sx * 7) % 19) < 5;
-                  hCtx.fillStyle = isEdge ? 'rgba(150, 156, 168, 0.55)' : 'rgba(18, 20, 26, 0.48)';
+                  const isTempleOrFront = sx < 26 || sx > 102 || ((sx * 11) % 23) < 6;
+                  hCtx.fillStyle = isTempleOrFront ? 'rgba(176, 182, 194, 0.72)' : 'rgba(20, 22, 28, 0.55)';
                   hCtx.fillRect(sx, 0, 2, 128);
                 }
                 const hTex = new THREE.CanvasTexture(hCv);
@@ -355,45 +453,67 @@
                 hTex.needsUpdate = true;
                 m.map = hTex;
                 m.color.setHex(0xffffff);
-                m.roughness = 0.72;
+                m.roughness = 0.76;
                 m.needsUpdate = true;
               } else if (n.includes('glasses')) {
-                m.color.setHex(0xc8d0da);
-                m.roughness = 0.25;
-                m.metalness = 0.72;
+                remapMaterialTexture(m, (d, i) => {
+                  const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                  if (lum > 185 && Math.abs(d[i] - d[i + 2]) < 24) {
+                    d[i] = 220; d[i + 1] = 232; d[i + 2] = 242;
+                    d[i + 3] = 26;
+                  } else if (lum > 95) {
+                    d[i] = 192; d[i + 1] = 198; d[i + 2] = 208; d[i + 3] = 255;
+                  } else {
+                    d[i] = 44; d[i + 1] = 46; d[i + 2] = 52; d[i + 3] = 255;
+                  }
+                });
+                m.transparent = true;
+                m.depthWrite = false;
+                m.color.setHex(0xffffff);
+                m.roughness = 0.34;
+                m.metalness = 0.55;
               }
             } else if (kind === 'ROCCO') {
               if (n.includes('outfit_top')) {
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isGold = r > 125 && (r - b) > 38;
-                  const isTee = u > 0.45 && u < 0.75 && v > 0.48 && r > 105 && Math.max(r, g, b) - Math.min(r, g, b) < 25;
-                  if (isGold || isTee) {
-                    const wv = Math.min(255, Math.max(200, 190 + lum * 0.28));
-                    d[i] = wv; d[i + 1] = wv - 2; d[i + 2] = wv - 5;
+                  const isTee = u > 0.34 && u < 0.76 && v > 0.50 && v < 0.92;
+                  const isChestCrown = u > 0.80 && v > 0.50 && v < 0.70;
+                  const isTeeCrown = u > 0.65 && u < 0.78 && v > 0.63 && v < 0.76 && r > b + 20;
+                  const isGold = r > 125 && (r - b) > 34;
+                  const isRightSleeveStripe = v >= 0.015 && v <= 0.37 && (Math.abs(u - 0.190) < 0.0085 || Math.abs(u - 0.214) < 0.0085);
+                  const isLeftSleeveStripe = v >= 0.425 && v <= 0.80 && (Math.abs(u - 0.148) < 0.0085 || Math.abs(u - 0.172) < 0.0085);
+                  if (isTeeCrown) {
+                    d[i] = 224; d[i + 1] = 224; d[i + 2] = 222;
+                  } else if (isTee && (!isGold || v > 0.76)) {
+                    const wv = Math.min(255, Math.max(205, 198 + lum * 0.26));
+                    d[i] = wv; d[i + 1] = wv - 1; d[i + 2] = wv - 3;
+                  } else if (isRightSleeveStripe || isLeftSleeveStripe || (isGold && !isChestCrown)) {
+                    d[i] = 242; d[i + 1] = 243; d[i + 2] = 244;
                   } else {
-                    const f = Math.max(0.48, Math.min(1.25, 0.52 + lum / 155));
+                    const baseLum = isChestCrown ? 96 : lum;
+                    const f = Math.max(0.54, Math.min(1.28, 0.55 + baseLum / 145));
                     d[i] = Math.min(255, 22 * f);
-                    d[i + 1] = Math.min(255, 134 * f);
-                    d[i + 2] = Math.min(255, 58 * f);
+                    d[i + 1] = Math.min(255, 144 * f);
+                    d[i + 2] = Math.min(255, 62 * f);
                   }
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_bottom')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = Math.max(0.48, Math.min(1.2, 0.52 + lum / 160));
+                  const f = Math.max(0.52, Math.min(1.24, 0.54 + lum / 150));
                   d[i] = Math.min(255, 20 * f);
-                  d[i + 1] = Math.min(255, 118 * f);
-                  d[i + 2] = Math.min(255, 52 * f);
+                  d[i + 1] = Math.min(255, 132 * f);
+                  d[i + 2] = Math.min(255, 56 * f);
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('outfit_footwear')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const wv = Math.min(255, 205 + lum * 0.18);
-                  d[i] = wv; d[i + 1] = wv; d[i + 2] = wv - 4;
+                  const wv = Math.min(255, 212 + lum * 0.16);
+                  d[i] = wv; d[i + 1] = wv; d[i + 2] = wv - 2;
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('skin')) {
@@ -401,36 +521,39 @@
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                   const inMouthBag = v > 0.66 && v < 0.85 && u < 0.45 && lum < 82;
-                  const isEyeCrease = v < 0.37 && u > 0.30 && u < 0.70 && lum < 62;
-                  const isFacialHair = !isEyeCrease && u > 0.20 && u < 0.80 && v > 0.22 && v < 0.64 && lum < 78 && (r - b) < 76;
+                  const isEyeCrease = v < 0.37 && u > 0.30 && u < 0.70 && lum < 64;
+                  const isFacialHair = !isEyeCrease && u > 0.20 && u < 0.80 && v > 0.22 && v < 0.64 && lum < 82 && (r - b) < 76;
                   if (inMouthBag) {
                     return;
                   } else if (isEyeCrease) {
-                    d[i] = 52; d[i + 1] = 34; d[i + 2] = 24;
+                    d[i] = 56; d[i + 1] = 36; d[i + 2] = 24;
                   } else if (isFacialHair) {
-                    const k = 0.65 + lum / 180;
-                    d[i] = Math.min(255, 152 * k);
-                    d[i + 1] = Math.min(255, 64 * k);
-                    d[i + 2] = Math.min(255, 28 * k);
+                    const hsh = ((Math.floor(u * 256) * 73856093 ^ Math.floor(v * 256) * 19349663) & 255) / 255;
+                    const skinR = 236, skinG = 186, skinB = 156;
+                    const gingR = 178, gingG = 86, gingB = 42;
+                    const st = 0.34 + hsh * 0.28;
+                    d[i] = Math.round(skinR * (1 - st) + gingR * st);
+                    d[i + 1] = Math.round(skinG * (1 - st) + gingG * st);
+                    d[i + 2] = Math.round(skinB * (1 - st) + gingB * st);
                   } else {
-                    const shade = Math.max(0.80, Math.min(1.12, 0.72 + lum / 360));
-                    d[i] = Math.min(255, 234 * shade);
-                    d[i + 1] = Math.min(255, 182 * shade);
-                    d[i + 2] = Math.min(255, 152 * shade);
+                    const shade = Math.max(0.84, Math.min(1.12, 0.74 + lum / 360));
+                    d[i] = Math.min(255, 238 * shade);
+                    d[i + 1] = Math.min(255, 188 * shade);
+                    d[i + 2] = Math.min(255, 158 * shade);
                   }
                 });
                 m.color.setHex(0xffffff);
               } else if (n.includes('body')) {
                 m.map = null;
-                m.color.setHex(0xe2ae92);
+                m.color.setHex(0xe6b496);
               } else if (n.includes('hair')) {
                 m.color.setHex(0xffffff);
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
                   const f = 0.85 + (lum / 255) * 0.45;
-                  d[i] = Math.min(255, 212 * f);
-                  d[i + 1] = Math.min(255, 86 * f);
-                  d[i + 2] = Math.min(255, 28 * f);
+                  d[i] = Math.min(255, 224 * f);
+                  d[i + 1] = Math.min(255, 96 * f);
+                  d[i + 2] = Math.min(255, 32 * f);
                 });
               }
             }
@@ -458,30 +581,7 @@
       const root = normalizeModel(model, targetH);
       root.updateMatrixWorld(true);
 
-      // Measure Dante head bounds before transforming his hair so front bangs clear glasses reliably
-      let danteHeadMaxY = targetH;
-      let danteHeadCz = 0.03;
-      if (kind === 'DANTE') {
-        const hb = new THREE.Box3();
-        model.traverse((obj) => {
-          if (obj.isMesh && (obj.name || '').toLowerCase().includes('head')) {
-            const p = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
-            if (p) {
-              const v = new THREE.Vector3();
-              for (let i = 0; i < p.count; i++) {
-                v.fromBufferAttribute(p, i).applyMatrix4(obj.matrixWorld);
-                hb.expandByPoint(v);
-              }
-            }
-          }
-        });
-        if (!hb.isEmpty()) {
-          danteHeadMaxY = hb.max.y;
-          danteHeadCz = (hb.min.z + hb.max.z) * 0.5;
-        }
-      }
-
-      // Sleek sculpted hair, outfit chest mask & arm sleeves
+      // Sleek sculpted pulled-back crown hair on Lucia
       model.traverse((obj) => {
         if (!obj.isMesh) return;
         const mname = (obj.name || '').toLowerCase();
@@ -496,114 +596,35 @@
               const dy = pos.getY(i) - cy;
               const dz = pos.getZ(i) - cz;
               const rn = Math.hypot(dx / rx, dy / ry, dz / rz) || 1e-6;
-              const clamped = Math.max(1.08, Math.min(1.135, rn));
+              const clamped = Math.max(1.08, Math.min(1.132, rn));
               const k = clamped / rn;
               let nx = cx + dx * k;
               const ny = cy + dy * k;
               let nz = cz + dz * k;
               if (ny < 1.635 && nz > 0.005 && Math.abs(nx) > 0.068) {
                 const t = Math.min(1, (1.635 - ny) / 0.16);
-                nx *= 1.0 - 0.25 * t;
-                nz = Math.min(nz, 0.008 - 0.025 * t);
+                nx *= 1.0 - 0.28 * t;
+                nz = Math.min(nz, 0.006 - 0.028 * t);
               }
               pos.setXYZ(i, nx, ny, nz);
             }
             pos.needsUpdate = true;
             obj.geometry.computeVertexNormals();
           }
-        } else if (kind === 'LUCIA' && (mname.includes('outfit_top') || matName.includes('outfit_top'))) {
-          const geom = obj.geometry;
-          const pos = geom && geom.attributes && geom.attributes.position;
-          const uv = geom && geom.attributes && geom.attributes.uv;
-          const sIdx = geom && geom.attributes && geom.attributes.skinIndex;
-          const sWgt = geom && geom.attributes && geom.attributes.skinWeight;
-          const skBones = obj.skeleton && obj.skeleton.bones;
-          if (pos && uv && sIdx && sWgt && skBones) {
-            const cols = new Float32Array(pos.count * 3);
-            const wp = new THREE.Vector3();
-            for (let i = 0; i < pos.count; i++) {
-              wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
-              let armWeight = 0;
-              const j0 = sIdx.getX(i), j1 = sIdx.getY(i), j2 = sIdx.getZ(i), j3 = sIdx.getW(i);
-              const w = [sWgt.getX(i), sWgt.getY(i), sWgt.getZ(i), sWgt.getW(i)];
-              [j0, j1, j2, j3].forEach((ji, idx) => {
-                const bn = (skBones[ji] && skBones[ji].name) || '';
-                if (/Arm|ForeArm|Hand/.test(bn)) armWeight += w[idx];
-              });
-              const u = uv.getX(i), v = uv.getY(i);
-              const isSleeve = armWeight > 0.20 || Math.abs(wp.x) > 0.155;
-              const isInnerChestUV = (v < 0.095 && u > 0.40 && u < 0.72) || (v > 0.58 && u < 0.69);
-              const isBlackTop = !isSleeve && isInnerChestUV && wp.y > targetH * 0.62 && wp.z > 0.005;
-              const c = isBlackTop ? [0.045, 0.048, 0.062] : [1.0, 1.0, 1.0];
-              cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
-            }
-            geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
-            ms.forEach((m) => { if (m) { m.vertexColors = true; m.needsUpdate = true; } });
-          }
-        } else if (kind === 'DANTE' && (mname.includes('hair') || matName.includes('hair'))) {
-          const geom = obj.geometry;
-          const pos = geom && geom.attributes && geom.attributes.position;
-          if (pos) {
-            const f32 = new Float32Array(pos.count * 3);
-            const wp = new THREE.Vector3();
-            const inv = obj.matrixWorld.clone().invert();
-            const pivY = danteHeadMaxY - 0.105;
-            const pivZ = danteHeadCz - 0.012;
-            const ang = -0.26;
-            const ca = Math.cos(ang), sa = Math.sin(ang);
-            for (let i = 0; i < pos.count; i++) {
-              wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
-              const dy = wp.y - pivY;
-              const dz = wp.z - pivZ;
-              wp.y = pivY + (dy * ca - dz * sa) + 0.004;
-              wp.z = pivZ + (dy * sa + dz * ca) - 0.008;
-              wp.applyMatrix4(inv);
-              f32[i * 3] = wp.x; f32[i * 3 + 1] = wp.y; f32[i * 3 + 2] = wp.z;
-            }
-            geom.setAttribute('position', new THREE.BufferAttribute(f32, 3));
-            geom.computeVertexNormals();
-          }
-        } else if (kind === 'DANTE' && (mname.includes('body') || matName.includes('body'))) {
-          const geom = obj.geometry;
-          const pos = geom && geom.attributes && geom.attributes.position;
-          const sIdx = geom && geom.attributes && geom.attributes.skinIndex;
-          const sWgt = geom && geom.attributes && geom.attributes.skinWeight;
-          const skBones = obj.skeleton && obj.skeleton.bones;
-          if (pos && sIdx && sWgt && skBones) {
-            const cols = new Float32Array(pos.count * 3);
-            const wp = new THREE.Vector3();
-            for (let i = 0; i < pos.count; i++) {
-              wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
-              let handWeight = 0;
-              const j0 = sIdx.getX(i), j1 = sIdx.getY(i), j2 = sIdx.getZ(i), j3 = sIdx.getW(i);
-              const w = [sWgt.getX(i), sWgt.getY(i), sWgt.getZ(i), sWgt.getW(i)];
-              [j0, j1, j2, j3].forEach((ji, idx) => {
-                const bn = (skBones[ji] && skBones[ji].name) || '';
-                if (/Hand|Thumb|Index|Middle|Ring|Pinky/.test(bn)) handWeight += w[idx];
-              });
-              const isBareHand = handWeight > 0.12 || wp.y > targetH * 0.875;
-              const c = isBareHand ? [1.0, 1.0, 1.0] : [0.016, 0.034, 0.056];
-              cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
-            }
-            geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
-            ms.forEach((m) => { if (m) { m.vertexColors = true; m.needsUpdate = true; } });
-          }
         }
       });
 
-      // Attach gold hoop earrings + inner hair liner + high arched ponytail on Lucia
+      // Attach gold hoop earrings + inner hair liner + thick full cascading ponytail on Lucia
       const headBone = bones['Head'];
       if (headBone && kind === 'LUCIA') {
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.24 });
         for (const sx of [-1, 1]) {
           const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.015, 0.0028, 8, 16), goldMat);
           hoop.position.set(sx * 0.074, 0.024, -0.008);
           hoop.rotation.y = Math.PI / 2;
           headBone.add(hoop);
         }
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0x131317, roughness: 0.72 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x121216, roughness: 0.78 });
         const crownLiner = new THREE.Mesh(
           new THREE.SphereGeometry(0.088, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
           hairMat
@@ -611,26 +632,31 @@
         crownLiner.scale.set(0.95, 1.08, 1.06);
         crownLiner.position.set(0, 0.074, -0.005);
         crownLiner.rotation.x = -0.34;
-        const band = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.005, 8, 16), goldMat);
-        band.position.set(0, 0.162, -0.106);
-        band.rotation.x = -0.56;
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 8, 16), goldMat);
+        band.position.set(0, 0.165, -0.098);
+        band.rotation.x = -0.58;
         const tailCurve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0, 0.160, -0.104),
-          new THREE.Vector3(0, 0.214, -0.144),
-          new THREE.Vector3(0, 0.156, -0.186),
-          new THREE.Vector3(0, 0.038, -0.194),
-          new THREE.Vector3(0, -0.085, -0.180),
+          new THREE.Vector3(0, 0.164, -0.098),
+          new THREE.Vector3(0, 0.218, -0.146),
+          new THREE.Vector3(0, 0.140, -0.194),
+          new THREE.Vector3(0, -0.015, -0.198),
+          new THREE.Vector3(0, -0.175, -0.180),
         ]);
-        const tailGeom = new THREE.TubeGeometry(tailCurve, 16, 0.042, 12, false);
+        const segs = 18, rSegs = 12;
+        const tailGeom = new THREE.TubeGeometry(tailCurve, segs, 0.058, rSegs, false);
         const tPos = tailGeom.attributes.position;
         const tmpPt = new THREE.Vector3(), cPt = new THREE.Vector3();
         for (let i = 0; i < tPos.count; i++) {
-          const ringIdx = Math.floor(i / 13);
-          const frac = Math.min(1, ringIdx / 16);
+          const ringIdx = Math.floor(i / (rSegs + 1));
+          const frac = Math.min(1, ringIdx / segs);
           tailCurve.getPoint(frac, cPt);
           tmpPt.fromBufferAttribute(tPos, i).sub(cPt);
-          const taper = frac < 0.25 ? (0.62 + frac * 1.65) : Math.max(0.22, 1.03 - (frac - 0.25) * 1.05);
-          tmpPt.multiplyScalar(taper).add(cPt);
+          const wScale = frac < 0.22 ? (0.48 + frac * 2.55) : Math.max(0.24, 1.06 - (frac - 0.22) * 0.98);
+          const dScale = wScale * 0.68;
+          tmpPt.x *= wScale;
+          tmpPt.y *= wScale;
+          tmpPt.z *= dScale;
+          tmpPt.add(cPt);
           tPos.setXYZ(i, tmpPt.x, tmpPt.y, tmpPt.z);
         }
         tailGeom.computeVertexNormals();
@@ -646,7 +672,7 @@
         headY = hp.y + 0.04;
       }
 
-      return { root, bones, restQuats, headY, morphMeshes, isTpose: kind === 'DANTE' };
+      return { root, bones, restQuats, headY, morphMeshes, isTpose: false };
     }
 
     function pickFallbackPropUrl(slug, propText) {
@@ -697,117 +723,258 @@
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
       scene.background = makeSkyTex(isDesert || isOutdoor, isNight);
-      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xe6d4b3 : 0xbac4cf, 18, 60);
+      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xefe3cb : 0xc0cad4, 22, 74);
 
-      let floorMat;
-      if (isDesert || isOutdoor) {
-        floorMat = new THREE.MeshStandardMaterial({
-          map: makeGravelTex(16),
-          color: isDesert ? 0xe8dfd0 : 0xc8ccbe,
+      if (isDesert) {
+        // Continuous 160x160 undulating terracotta desert canyon floor so no sharp flat horizon cutoff ever appears
+        const tGeo = new THREE.PlaneGeometry(170, 170, 110, 110);
+        tGeo.rotateX(-Math.PI / 2);
+        const tPos = tGeo.attributes.position;
+        const tCols = new Float32Array(tPos.count * 3);
+        const cYard = new THREE.Color(0xc29e74);
+        const cSand = new THREE.Color(0xc97b50);
+        const cCliff = new THREE.Color(0xa85032);
+        const tmpCol = new THREE.Color();
+        for (let i = 0; i < tPos.count; i++) {
+          const x = tPos.getX(i);
+          const z = tPos.getZ(i);
+          const dist = Math.hypot(x, z);
+          const edge = Math.max(0, dist - 10.5);
+          let h = 0;
+          if (edge > 0) {
+            const ramp = Math.min(1, edge / 14.0);
+            const swell = Math.sin(x * 0.14 + 0.5) * Math.cos(z * 0.13) * 0.95 + Math.sin(x * 0.31 - z * 0.24) * 0.42;
+            const farRise = Math.max(0, dist - 26.0) * 0.085;
+            h = Math.max(-0.15, (0.45 + swell) * ramp + farRise);
+          }
+          tPos.setY(i, h);
+          const blend1 = Math.min(1, Math.max(0, (dist - 8.0) / 10.0));
+          const blend2 = Math.min(1, Math.max(0, (h - 0.8) / 2.2));
+          tmpCol.copy(cYard).lerp(cSand, blend1).lerp(cCliff, blend2);
+          tCols[i * 3] = tmpCol.r; tCols[i * 3 + 1] = tmpCol.g; tCols[i * 3 + 2] = tmpCol.b;
+        }
+        tGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
+        tGeo.computeVertexNormals();
+        const desertGround = new THREE.Mesh(
+          tGeo,
+          new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.97 })
+        );
+        desertGround.receiveShadow = true;
+        env.add(desertGround);
+
+        // Coarse pale gravel driveway yard in foreground & under cast/boat/house
+        const yardMat = new THREE.MeshStandardMaterial({
+          map: makeGravelTex(10),
+          color: 0xe6dccb,
           roughness: 0.96,
         });
-      } else if (isKitchen) {
-        floorMat = new THREE.MeshStandardMaterial({ color: 0xc2b9a7, roughness: 0.90 });
+        const yardDisc = new THREE.Mesh(new THREE.CircleGeometry(10.8, 48), yardMat);
+        yardDisc.rotation.x = -Math.PI / 2;
+        yardDisc.position.y = 0.004;
+        yardDisc.receiveShadow = true;
+        env.add(yardDisc);
       } else {
-        floorMat = new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.85 });
+        const floorMat = isOutdoor
+          ? new THREE.MeshStandardMaterial({ map: makeGravelTex(16), color: 0xc8ccbe, roughness: 0.96 })
+          : isKitchen
+            ? new THREE.MeshStandardMaterial({ color: 0xc2b9a7, roughness: 0.90 })
+            : new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.85 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        env.add(floor);
       }
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      env.add(floor);
 
       if (isOutdoor) {
-        // Weathered ranch house porch behind left shoulder; suburban props only when non-desert
-        await placeEnvAsset(env, '/assets/env_ranch_house.glb', 7.4, [-2.4, 0, -5.8], 0.24, true);
-        if (!isDesert) {
-          await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
-          await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
-        }
-
         if (isDesert) {
+          // Authentic weathered ranch house with overhanging shingle roof & covered wooden porch + spindles
+          const ranch = new THREE.Group();
+          const sidingMat = new THREE.MeshStandardMaterial({ map: makeRanchSidingTex(), roughness: 0.94 });
+          const shingleMat = new THREE.MeshStandardMaterial({ map: makeShingleRoofTex(), roughness: 0.92, side: THREE.DoubleSide });
+          const porchWoodMat = new THREE.MeshStandardMaterial({ color: 0x9b8265, roughness: 0.92 });
+          const darkRecessMat = new THREE.MeshStandardMaterial({ color: 0x3b2f24, roughness: 0.90 });
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x524b43, roughness: 0.45 });
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.35, 2.6), sidingMat);
+          body.position.set(0, 1.32, -1.30); body.castShadow = true; body.receiveShadow = true;
+          ranch.add(body);
+
+          // Recessed porch door & window under eaves
+          const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.82, 0.08), porchWoodMat);
+          doorFrame.position.set(-0.95, 1.07, 0.01);
+          const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.72, 0.09), darkRecessMat);
+          doorPanel.position.set(-0.95, 1.07, 0.02);
+          const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 0.08), porchWoodMat);
+          winFrame.position.set(0.78, 1.36, 0.01);
+          const winPane = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.78, 0.09), glassMat);
+          winPane.position.set(0.78, 1.36, 0.02);
+          ranch.add(doorFrame, doorPanel, winFrame, winPane);
+
+          // Raised wooden porch deck & front step
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.16, 1.48), porchWoodMat);
+          deck.position.set(0, 0.08, 0.74); deck.castShadow = true; deck.receiveShadow = true;
+          ranch.add(deck);
+
+          // Timber porch posts supporting overhanging front roof beam
+          for (const px of [-2.32, -0.75, 0.75, 2.32]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.095, 2.02, 0.095), porchWoodMat);
+            post.position.set(px, 1.09, 1.42);
+            post.castShadow = true; post.receiveShadow = true;
+            ranch.add(post);
+          }
+          // Porch handrail & vertical balustrade spindles (between outer rails across front!)
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(4.74, 0.06, 0.075), porchWoodMat);
+          topRail.position.set(0, 0.88, 1.42); topRail.castShadow = true;
+          const botRail = new THREE.Mesh(new THREE.BoxGeometry(4.74, 0.05, 0.065), porchWoodMat);
+          botRail.position.set(0, 0.24, 1.42);
+          ranch.add(topRail, botRail);
+          for (let sp = -2.14; sp <= 2.15; sp += 0.22) {
+            if (Math.abs(sp - (-0.75)) < 0.09 || Math.abs(sp - 0.75) < 0.09) continue;
+            const bal = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.62, 0.036), porchWoodMat);
+            bal.position.set(sp, 0.56, 1.42); bal.castShadow = true;
+            ranch.add(bal);
+          }
+          // Side porch return rails
+          for (const sx of [-2.32, 2.32]) {
+            const sRail = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.06, 1.42), porchWoodMat);
+            sRail.position.set(sx, 0.88, 0.72);
+            ranch.add(sRail);
+          }
+
+          // Pitched gable roof overhanging porch (front + back slopes + gable infill triangles!)
+          const fascia = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.14, 0.10), porchWoodMat);
+          fascia.position.set(0, 2.14, 1.43);
+          const slopeF = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.10, 2.75), shingleMat);
+          slopeF.position.set(0, 2.48, 0.28); slopeF.rotation.x = 0.28; slopeF.castShadow = true; slopeF.receiveShadow = true;
+          const slopeB = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.10, 2.35), shingleMat);
+          slopeB.position.set(0, 2.52, -1.92); slopeB.rotation.x = -0.32; slopeB.castShadow = true;
+          const gableShape = new THREE.Shape();
+          gableShape.moveTo(-2.45, 0); gableShape.lineTo(0, 0.85); gableShape.lineTo(2.45, 0); gableShape.closePath();
+          const gableLeft = new THREE.Mesh(new THREE.ShapeGeometry(gableShape), sidingMat);
+          gableLeft.rotation.y = Math.PI / 2; gableLeft.position.set(-2.39, 2.15, -0.78);
+          const gableRight = new THREE.Mesh(new THREE.ShapeGeometry(gableShape), sidingMat);
+          gableRight.rotation.y = Math.PI / 2; gableRight.position.set(2.39, 2.15, -0.78);
+          ranch.add(fascia, slopeF, slopeB, gableLeft, gableRight);
+
+          ranch.position.set(-2.55, 0, -5.85);
+          ranch.rotation.y = 0.30;
+          env.add(ranch);
+
           // Ribbed blue vinyl kiddie pool with water (visible right-back near trailer & Rocco)
           const poolGroup = new THREE.Group();
-          const outerMat = new THREE.MeshStandardMaterial({ color: 0x1a5fa8, roughness: 0.45, side: THREE.DoubleSide });
-          const rimMat = new THREE.MeshStandardMaterial({ color: 0x2a7cd4, roughness: 0.38 });
-          const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.82, 0.24, 22, 1, true), outerMat);
+          const outerMat = new THREE.MeshStandardMaterial({ color: 0x1a63ad, roughness: 0.48, side: THREE.DoubleSide });
+          const rimMat = new THREE.MeshStandardMaterial({ color: 0x2d82d6, roughness: 0.42 });
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.80, 0.24, 22, 1, true), outerMat);
           wall.position.y = 0.12; wall.castShadow = true; wall.receiveShadow = true;
-          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.042, 8, 22), rimMat);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.040, 8, 22), rimMat);
           rim.rotation.x = Math.PI / 2; rim.position.y = 0.24;
-          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.032, 8, 22), outerMat);
+          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.030, 8, 22), outerMat);
           midRing.rotation.x = Math.PI / 2; midRing.position.y = 0.13;
           const water = new THREE.Mesh(
-            new THREE.CircleGeometry(0.83, 22),
-            new THREE.MeshStandardMaterial({ color: 0x35b8de, roughness: 0.18, metalness: 0.1 })
+            new THREE.CircleGeometry(0.81, 22),
+            new THREE.MeshStandardMaterial({ color: 0x38b9dc, roughness: 0.22, metalness: 0.06 })
           );
           water.rotation.x = -Math.PI / 2; water.position.y = 0.20;
           poolGroup.add(wall, rim, midRing, water);
-          poolGroup.position.set(1.48, 0, -1.55);
+          poolGroup.position.set(1.56, 0, -1.38);
           env.add(poolGroup);
 
-          const buildSaguaro = (h = 2.15) => {
+          // Matte muted dusty olive low-poly saguaro cacti in desert mid-ground
+          const buildSaguaro = (h = 2.25) => {
             const cg = new THREE.Group();
             const cCv = document.createElement('canvas');
             cCv.width = 64; cCv.height = 64;
             const cCtx = cCv.getContext('2d');
-            cCtx.fillStyle = '#336b25';
+            cCtx.fillStyle = '#5e6d36';
             cCtx.fillRect(0, 0, 64, 64);
             for (let x = 0; x < 64; x += 6) {
-              cCtx.fillStyle = 'rgba(18, 45, 12, 0.35)';
+              cCtx.fillStyle = 'rgba(34, 42, 18, 0.24)';
               cCtx.fillRect(x, 0, 2, 64);
-              cCtx.fillStyle = 'rgba(130, 185, 90, 0.16)';
-              cCtx.fillRect(x + 2, 0, 2, 64);
             }
             const cTex = new THREE.CanvasTexture(cCv);
             cTex.colorSpace = THREE.SRGBColorSpace;
-            const cMat = new THREE.MeshStandardMaterial({ map: cTex, roughness: 0.88 });
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, h, 14), cMat);
+            const cMat = new THREE.MeshStandardMaterial({ map: cTex, roughness: 0.94, flatShading: true });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.145, h, 10), cMat);
             trunk.position.y = h * 0.5; trunk.castShadow = true; trunk.receiveShadow = true;
-            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), cMat);
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), cMat);
             cap.position.y = h; cap.castShadow = true;
             cg.add(trunk, cap);
-            for (const [dir, ay, rise, reach] of [[-1, h * 0.44, h * 0.38, 0.40], [1, h * 0.56, h * 0.32, 0.36]]) {
+            for (const [dir, ay, rise, reach] of [[-1, h * 0.45, h * 0.36, 0.36], [1, h * 0.56, h * 0.32, 0.32]]) {
               const curve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(dir * 0.08, ay, 0),
+                new THREE.Vector3(dir * 0.06, ay, 0),
                 new THREE.Vector3(dir * (reach * 0.72), ay + 0.02, 0),
                 new THREE.Vector3(dir * reach, ay + rise * 0.45, 0),
                 new THREE.Vector3(dir * reach, ay + rise, 0),
               ]);
-              const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.105, 12, false), cMat);
+              const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.09, 8, false), cMat);
               arm.castShadow = true;
-              const armCap = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), cMat);
+              const armCap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), cMat);
               armCap.position.set(dir * reach, ay + rise, 0);
               cg.add(arm, armCap);
             }
             return cg;
           };
-          for (const [cx, cz, ch, ry] of [[-0.18, -3.75, 2.08, 0.18], [3.35, -6.2, 2.35, 0.85]]) {
+          for (const [cx, cz, ch, ry] of [[0.35, -8.8, 2.35, 0.15], [-2.15, -11.2, 2.05, 0.9], [4.6, -10.5, 2.45, -0.4]]) {
             const sg = buildSaguaro(ch);
             sg.position.set(cx, 0, cz);
             sg.rotation.y = ry;
             env.add(sg);
           }
 
-          // Distant broad Monument Valley sandstone mesas visible along desert horizon
+          // Scattered desert terracotta boulders & dry olive desert scrub beyond yard
+          const rockMat = new THREE.MeshStandardMaterial({ color: 0xb75b39, roughness: 0.96, flatShading: true });
+          const scrubMat = new THREE.MeshStandardMaterial({ color: 0x6c7242, roughness: 0.95, flatShading: true });
+          for (const [rx, rz, rs, rr] of [
+            [-0.4, -10.4, 0.55, 0.4], [2.4, -9.6, 0.68, 1.1], [5.8, -11.8, 0.85, 2.0],
+            [-3.8, -11.6, 0.72, 0.8], [1.1, -13.2, 0.95, 1.7], [-6.5, -13.0, 0.90, 0.2],
+          ]) {
+            const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), rockMat);
+            rk.scale.set(1.35, 0.72, 1.05);
+            rk.position.set(rx, rs * 0.34, rz);
+            rk.rotation.set(0.2, rr, 0.1);
+            rk.castShadow = true; rk.receiveShadow = true;
+            env.add(rk);
+          }
+          for (const [bx, bz, bs] of [[0.9, -8.2, 0.28], [2.1, -10.1, 0.32], [-1.3, -9.4, 0.26], [3.6, -9.0, 0.30]]) {
+            const sb = new THREE.Mesh(new THREE.IcosahedronGeometry(bs, 0), scrubMat);
+            sb.scale.set(1.25, 0.75, 1.15);
+            sb.position.set(bx, bs * 0.45, bz);
+            env.add(sb);
+          }
+
+          // Full panoramic Monument Valley sandstone mesas & Mitten Butte spires across horizon
           const mesaMat = new THREE.MeshStandardMaterial({
             map: makeMesaCliffTex(),
-            color: 0xc06844,
+            color: 0xc86e48,
             roughness: 0.96,
+            flatShading: true,
           });
-          const makeMesa = (rx, rz, topR, botR, h) => {
+          const makeMesa = (rx, rz, topR, botR, h, hasSpire = true) => {
             const g = new THREE.Group();
-            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.12, botR * 1.04, h * 0.48, 12), mesaMat);
-            talus.position.y = h * 0.24; talus.scale.set(1.22, 1.0, 0.65);
-            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.88, topR * 1.02, h * 0.34, 10), mesaMat);
-            plateau.position.set(-topR * 0.08, h * 0.62, 0); plateau.scale.set(1.16, 1.0, 0.62);
-            const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.28, topR * 0.44, h * 0.34, 8), mesaMat);
-            butte.position.set(topR * 0.32, h * 0.90, 0); butte.scale.set(1.06, 1.0, 0.68);
-            g.add(talus, plateau, butte);
+            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.16, botR * 1.10, h * 0.44, 11), mesaMat);
+            talus.position.y = h * 0.22; talus.scale.set(1.32, 1.0, 0.72);
+            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.88, topR * 1.05, h * 0.34, 9), mesaMat);
+            plateau.position.set(-topR * 0.08, h * 0.58, 0); plateau.scale.set(1.22, 1.0, 0.66);
+            g.add(talus, plateau);
+            if (hasSpire) {
+              const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.26, topR * 0.42, h * 0.42, 7), mesaMat);
+              butte.position.set(topR * 0.30, h * 0.90, 0); butte.scale.set(1.02, 1.0, 0.68);
+              const thumb = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.14, topR * 0.22, h * 0.30, 6), mesaMat);
+              thumb.position.set(-topR * 0.24, h * 0.82, 0.12);
+              g.add(butte, thumb);
+            }
             g.position.set(rx, 0, rz);
             return g;
           };
-          env.add(makeMesa(4.4, -38, 2.8, 5.2, 6.4));
-          env.add(makeMesa(-6.6, -40, 3.2, 5.8, 5.8));
-          env.add(makeMesa(11.8, -42, 3.6, 6.6, 5.9));
+          env.add(makeMesa(-17.5, -34, 4.2, 7.6, 8.2, true));
+          env.add(makeMesa(-7.2, -36, 3.8, 6.8, 7.6, true));
+          env.add(makeMesa(2.8, -32, 2.9, 5.4, 7.8, true));
+          env.add(makeMesa(9.8, -35, 4.2, 7.4, 8.6, true));
+          env.add(makeMesa(19.5, -34, 4.6, 8.0, 7.2, false));
+        } else {
+          await placeEnvAsset(env, '/assets/env_ranch_house.glb', 7.4, [-2.4, 0, -5.8], 0.24, true);
+          await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
+          await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
         }
       } else {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
@@ -838,13 +1005,13 @@
         }
       }
 
-      // Hero Episode Prop (stacked on real boat trailer if aquatic vessel!)
+      // Hero Episode Prop (weathered single-axle boat trailer w/ A-frame hitch & caster wheel!)
       const propUrl = config.hasCustomProp ? '/episode/prop.glb' : pickFallbackPropUrl(config.slug || '', config.props || '');
       try {
         const pGltf = await loadGLB(propUrl);
         const isBoat = /boat|ship|yacht/.test(propUrl);
         const isLarge = config.hasCustomProp || /boat|couch|house|horse|bathtub|grill|hoop|desk/.test(propUrl);
-        const targetExtent = isBoat ? 3.35 : isLarge ? 2.25 : 1.55;
+        const targetExtent = isBoat ? 3.55 : isLarge ? 2.25 : 1.55;
         const needsTable = /food|tv/.test(propUrl);
         const prop = normalizeModel(pGltf.scene, needsTable ? 1.15 : targetExtent, true);
         prop.traverse((o) => {
@@ -854,8 +1021,8 @@
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((m) => {
             if (!m) return;
-            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.74);
-            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.14);
+            if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.78);
+            if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.10);
             if (isBoat && m.map) {
               remapMaterialTexture(m, (d, i) => {
                 const r = d[i], g = d[i + 1], b = d[i + 2];
@@ -868,23 +1035,79 @@
                 }
               });
             } else if (!m.map && m.color && m.color.r > 0.96 && m.color.g > 0.96 && m.color.b > 0.96) {
-              m.color.setHex(0xd8d2c6);
+              m.color.setHex(0xded8cb);
             }
           });
         });
 
         let propY = 0;
-        const propX = isBoat ? 0.72 : 0.15;
-        const propZ = isBoat ? -3.15 : -2.85;
-        const propRy = isBoat ? 0.56 : 0.32;
+        const propX = isBoat ? 1.05 : 0.15;
+        const propZ = isBoat ? -2.95 : -2.85;
+        const propRy = isBoat ? 1.24 : 0.32;
 
         if (isBoat && isOutdoor) {
-          const trailer = await placeEnvAsset(env, '/assets/env_trailer.glb', 2.95, [propX, 0, propZ], propRy, true);
-          if (trailer) {
-            trailer.updateMatrixWorld(true);
-            const tBox = new THREE.Box3().setFromObject(trailer);
-            propY = (tBox.max.y - tBox.min.y) * 0.42;
+          // Weathered steel A-frame boat trailer with exposed front tongue + black jockey caster wheel
+          const trGroup = new THREE.Group();
+          const rustSteelMat = new THREE.MeshStandardMaterial({ color: 0x998876, roughness: 0.92, metalness: 0.12 });
+          const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x5c534a, roughness: 0.90, metalness: 0.15 });
+          const tireMat = new THREE.MeshStandardMaterial({ color: 0x222326, roughness: 0.94 });
+          const bunkMat = new THREE.MeshStandardMaterial({ color: 0x7a624a, roughness: 0.92 });
+
+          // Twin A-frame side rails from stern (-Z=bow in boat local space! -> bow is at -Z!)
+          for (const sx of [-1, 1]) {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 2.30), rustSteelMat);
+            rail.position.set(sx * 0.42, 0.32, 0.25);
+            rail.rotation.y = sx * 0.14;
+            rail.castShadow = true;
+            // Front A-frame tongue beams converging forward toward bow hitch (z = -2.15)
+            const tongueArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, 1.38), rustSteelMat);
+            tongueArm.position.set(sx * 0.17, 0.30, -1.52);
+            tongueArm.rotation.y = sx * 0.25;
+            tongueArm.castShadow = true;
+            // Timber bunk rails cradling hull
+            const bunk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 1.85), bunkMat);
+            bunk.position.set(sx * 0.34, 0.42, 0.15);
+            trGroup.add(rail, tongueArm, bunk);
           }
+          // Center tongue bar + coupler + vertical jack post + black jockey caster wheel!
+          const tongueBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.08, 1.25), rustSteelMat);
+          tongueBar.position.set(0, 0.30, -1.68);
+          tongueBar.castShadow = true;
+          const jackPost = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.055), darkSteelMat);
+          jackPost.position.set(0, 0.23, -1.95);
+          jackPost.castShadow = true;
+          const casterWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.055, 14), tireMat);
+          casterWheel.rotation.z = Math.PI / 2;
+          casterWheel.position.set(0, 0.08, -1.95);
+          casterWheel.castShadow = true;
+          trGroup.add(tongueBar, jackPost, casterWheel);
+
+          // Single axle + low trailer wheels + matte painted steel mudguards (won't obscure boat!)
+          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.38, 10), darkSteelMat);
+          axle.rotation.z = Math.PI / 2;
+          axle.position.set(0, 0.24, 0.28);
+          trGroup.add(axle);
+          for (const sx of [-1, 1]) {
+            const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.17, 16), tireMat);
+            tire.rotation.z = Math.PI / 2;
+            tire.position.set(sx * 0.65, 0.24, 0.28);
+            tire.castShadow = true;
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 12), rustSteelMat);
+            hub.rotation.z = Math.PI / 2;
+            hub.position.set(sx * 0.65, 0.24, 0.28);
+            const fender = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.28, 0.28, 0.20, 12, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+              rustSteelMat
+            );
+            fender.rotation.z = Math.PI / 2;
+            fender.position.set(sx * 0.65, 0.25, 0.28);
+            trGroup.add(tire, hub, fender);
+          }
+
+          trGroup.position.set(propX, 0, propZ);
+          trGroup.rotation.y = propRy;
+          env.add(trGroup);
+          propY = 0.44;
         } else if (needsTable) {
           const stand = new THREE.Mesh(
             new THREE.BoxGeometry(1.15, 0.56, 0.78),
@@ -919,22 +1142,22 @@
     window.initScene = async (config) => {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
 
-      const hemi = new THREE.HemisphereLight(0xfff2db, 0x877660, 1.24);
-      const sun = new THREE.DirectionalLight(0xfff4df, 1.82);
-      sun.position.set(5.2, 8.8, 5.5);
+      const hemi = new THREE.HemisphereLight(0xfff5e4, 0x8e7c66, 1.36);
+      const sun = new THREE.DirectionalLight(0xfff2d8, 1.56);
+      sun.position.set(5.4, 9.2, 5.2);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 1;
-      sun.shadow.camera.far = 30;
-      sun.shadow.camera.left = -7;
-      sun.shadow.camera.right = 7;
-      sun.shadow.camera.top = 7;
-      sun.shadow.camera.bottom = -7;
+      sun.shadow.camera.far = 32;
+      sun.shadow.camera.left = -8;
+      sun.shadow.camera.right = 8;
+      sun.shadow.camera.top = 8;
+      sun.shadow.camera.bottom = -8;
       sun.shadow.bias = -0.0008;
       sun.shadow.normalBias = 0.02;
-      const bounceFill = new THREE.DirectionalLight(0xffe7c4, 0.52);
+      const bounceFill = new THREE.DirectionalLight(0xffe6c2, 0.56);
       bounceFill.position.set(-4.2, 2.4, 4.8);
-      const rim = new THREE.DirectionalLight(0x9bc4f5, 0.42);
+      const rim = new THREE.DirectionalLight(0xaad0f5, 0.24);
       rim.position.set(-4.5, 3.5, -4.0);
       scene.add(hemi, sun, bounceFill, rim);
 
@@ -948,19 +1171,18 @@
       };
 
       if (config.clipNum === 1) {
-        // Conversational facing blocking matching @mmsitcom
-        chars.LUCIA.root.position.set(-0.48, 0, 0.26);
+        chars.LUCIA.root.position.set(-0.52, 0, 0.28);
         chars.LUCIA.root.rotation.y = 1.02;
-        chars.DANTE.root.position.set(0.48, 0, 0.26);
+        chars.DANTE.root.position.set(0.46, 0, 0.28);
         chars.DANTE.root.rotation.y = -1.10;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.64, 0, 0.22);
-        chars.LUCIA.root.rotation.y = 1.15;
-        chars.DANTE.root.position.set(-0.40, 0, 0.04);
-        chars.DANTE.root.rotation.y = 1.05;
-        chars.ROCCO.root.position.set(0.42, 0, 0.20);
-        chars.ROCCO.root.rotation.y = -0.32;
+        chars.LUCIA.root.position.set(-0.74, 0, 0.20);
+        chars.LUCIA.root.rotation.y = 1.18;
+        chars.DANTE.root.position.set(-0.48, 0, -0.02);
+        chars.DANTE.root.rotation.y = 1.08;
+        chars.ROCCO.root.position.set(0.40, 0, 0.22);
+        chars.ROCCO.root.rotation.y = -0.28;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -993,38 +1215,44 @@
         }
       };
 
+      const setFingerPoint = (ch, active) => {
+        const curl = active ? 1.15 : 0;
+        const ext = active ? -0.18 : 0;
+        for (const seg of ['1', '2', '3']) {
+          applyBoneDelta(ch, 'RightHandIndex' + seg, ext, 0, 0);
+          applyBoneDelta(ch, 'RightHandMiddle' + seg, curl, 0, 0);
+          applyBoneDelta(ch, 'RightHandRing' + seg, curl, 0, 0);
+          applyBoneDelta(ch, 'RightHandPinky' + seg, curl, 0, 0);
+        }
+        applyBoneDelta(ch, 'RightHandThumb1', active ? 0.45 : 0, 0, active ? 0.25 : 0);
+      };
+
       for (const [name, c] of Object.entries(chars)) {
         const isSpeaking = activeShot && activeShot.speaker === name && t >= activeShot.speak_start && t <= activeShot.speak_end;
         const amp = isSpeaking ? Math.abs(Math.sin(t * 17.0) * 0.7 + Math.sin(t * 9.5) * 0.3) : 0;
 
-        // Real 3D lip-sync & ARKit facial expressions
-        const openAmt = isSpeaking ? (0.14 + amp * (name === 'ROCCO' ? 0.76 : name === 'DANTE' ? 0.36 : 0.56)) : 0;
-        setMorph(c, 'mouthOpen', openAmt);
-        setMorph(c, 'jawOpen', isSpeaking ? 0.10 + amp * 0.44 : 0);
-        const blink = ((t + name.length * 0.73) % 3.4) > 3.28 ? 1.0 : 0.0;
-        setMorph(c, 'eyeBlinkLeft', blink);
-        setMorph(c, 'eyeBlinkRight', blink);
-
-        if (name === 'LUCIA') {
-          setMorph(c, 'browDownLeft', 0.45);
-          setMorph(c, 'browDownRight', 0.45);
-          setMorph(c, 'eyeSquintLeft', 0.25);
-          setMorph(c, 'eyeSquintRight', 0.25);
-          setMorph(c, 'mouthSmile', 0.0);
-        } else if (name === 'ROCCO') {
-          setMorph(c, 'mouthSmile', 0.72);
+        // Character-accurate mouth kinematics: Dante stays deadpan tight-lipped, Rocco keeps big cheerful open grin
+        let openAmt = 0;
+        if (name === 'ROCCO') {
+          openAmt = isSpeaking ? (0.34 + amp * 0.56) : 0.24;
+        } else if (name === 'DANTE') {
+          openAmt = isSpeaking ? (0.04 + amp * 0.24) : 0.0;
         } else {
-          setMorph(c, 'eyeSquintLeft', 0.25);
-          setMorph(c, 'eyeSquintRight', 0.25);
-          setMorph(c, 'mouthSmile', 0.04);
+          openAmt = isSpeaking ? (0.14 + amp * 0.44) : 0.0;
         }
+        setMorph(c, 'mouthOpen', openAmt);
+        setMorph(c, 'mouthSmile', name === 'ROCCO' ? 0.88 : 0.0);
 
-        const headNod = isSpeaking ? Math.sin(t * 8.0) * 0.06 : Math.sin(t * 1.4 + name.length) * 0.015;
-        const headTurn = isSpeaking ? Math.sin(t * 3.0) * 0.05 : 0;
+        const headNod = name === 'ROCCO'
+          ? (isSpeaking ? -0.07 + Math.sin(t * 7.0) * 0.05 : -0.04 + Math.sin(t * 1.4) * 0.015)
+          : (isSpeaking ? Math.sin(t * 8.0) * 0.05 : Math.sin(t * 1.4 + name.length) * 0.012);
+        const headTurn = isSpeaking ? Math.sin(t * 3.0) * 0.04 : 0;
         applyBoneDelta(c, 'Head', headNod, headTurn, 0);
-        applyBoneDelta(c, 'Spine2', Math.sin(t * 2.0) * 0.012, 0, 0);
+        applyBoneDelta(c, 'Spine2', Math.sin(t * 2.0) * 0.010, 0, 0);
 
         if (name === 'LUCIA') {
+          const isPointing = (config.clipNum === 1 && shotIdx === 0 && isSpeaking) || (config.clipNum === 2 && activeShot && activeShot.is_final);
+          setFingerPoint(c, isPointing);
           if (config.clipNum === 2 && activeShot && activeShot.is_final) {
             applyBoneDelta(c, 'Head', 0.22, -0.08, 0);
             applyBoneDelta(c, 'RightArm', -0.35, 0, -1.25);
@@ -1032,15 +1260,14 @@
             applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
             applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else if (isSpeaking && config.clipNum === 1 && shotIdx === 0) {
-            // Iconic Shot 1 boat-pointing pose matching @mmsitcom opening frame
-            applyBoneDelta(c, 'RightArm', -0.35 + Math.sin(t * 7.0) * 0.05, 0, -1.28);
-            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.10);
+            // Iconic Shot 1 accusing boat-pointing pose matching @mmsitcom opening frame
+            applyBoneDelta(c, 'RightArm', -0.34 + Math.sin(t * 6.5) * 0.04, 0, -1.24);
+            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.06);
             applyBoneDelta(c, 'LeftArm', 0.40, 0, 0);
             applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else if (isSpeaking) {
-            // Natural lower waist-height conversational hand gesture in subsequent dialogue
-            applyBoneDelta(c, 'RightArm', 0.20 + Math.sin(t * 7.0) * 0.04, 0, -0.24);
-            applyBoneDelta(c, 'RightForeArm', -0.35, 0.25, -0.28 - Math.sin(t * 7.0) * 0.06);
+            applyBoneDelta(c, 'RightArm', 0.20 + Math.sin(t * 7.0) * 0.04, 0, -0.22);
+            applyBoneDelta(c, 'RightForeArm', -0.35, 0.25, -0.26 - Math.sin(t * 7.0) * 0.06);
             applyBoneDelta(c, 'LeftArm', 0.38, 0, 0.04);
             applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.14);
           } else {
@@ -1051,22 +1278,22 @@
           }
         } else if (name === 'ROCCO') {
           if (isSpeaking) {
-            applyBoneDelta(c, 'LeftArm', 0.24 + Math.sin(t * 7.5) * 0.05, 0.04, -0.04);
-            applyBoneDelta(c, 'LeftForeArm', -0.28, 0.12, 0.12 + Math.sin(t * 7.5) * 0.05);
-            applyBoneDelta(c, 'RightArm', 0.24 + Math.cos(t * 7.5) * 0.05, -0.04, 0.04);
-            applyBoneDelta(c, 'RightForeArm', -0.28, -0.12, -0.12 - Math.cos(t * 7.5) * 0.05);
+            applyBoneDelta(c, 'LeftArm', 0.32 + Math.sin(t * 7.5) * 0.04, 0.04, -0.04);
+            applyBoneDelta(c, 'LeftForeArm', -0.32, 0.16, 0.10 + Math.sin(t * 7.5) * 0.05);
+            applyBoneDelta(c, 'RightArm', 0.32 + Math.cos(t * 7.5) * 0.04, -0.04, 0.04);
+            applyBoneDelta(c, 'RightForeArm', -0.32, -0.16, -0.10 - Math.cos(t * 7.5) * 0.05);
           } else {
-            applyBoneDelta(c, 'LeftArm', 0.26, 0, -0.05);
-            applyBoneDelta(c, 'LeftForeArm', 0, 0, 0.10);
-            applyBoneDelta(c, 'RightArm', 0.26, 0, 0.05);
-            applyBoneDelta(c, 'RightForeArm', 0, 0, -0.10);
+            applyBoneDelta(c, 'LeftArm', 0.34, 0, -0.04);
+            applyBoneDelta(c, 'LeftForeArm', -0.18, 0.10, 0.08);
+            applyBoneDelta(c, 'RightArm', 0.34, 0, 0.04);
+            applyBoneDelta(c, 'RightForeArm', -0.18, -0.10, -0.08);
           }
         } else {
-          // Dante (T-pose base ws_male.glb): arms relaxed vertically down at sides
-          applyBoneDelta(c, 'LeftArm', 0, 0, -1.42);
-          applyBoneDelta(c, 'LeftForeArm', 0, 0.18, 0);
-          applyBoneDelta(c, 'RightArm', 0, isSpeaking ? 0.35 : 0, isSpeaking ? 1.25 : 1.42);
-          applyBoneDelta(c, 'RightForeArm', 0, isSpeaking ? 0.45 + Math.sin(t * 4.0) * 0.05 : -0.18, 0);
+          // Dante (45-deg A-pose xc_Haseeb base): relaxed deadpan arms cleanly at sides
+          applyBoneDelta(c, 'LeftArm', 0.38, 0, -0.02);
+          applyBoneDelta(c, 'LeftForeArm', -0.18, 0.08, 0.12);
+          applyBoneDelta(c, 'RightArm', 0.38, isSpeaking ? 0.10 : 0, 0.02);
+          applyBoneDelta(c, 'RightForeArm', isSpeaking ? -0.32 + Math.sin(t * 4.0) * 0.04 : -0.18, -0.08, -0.12);
         }
       }
 
@@ -1077,27 +1304,26 @@
       if (framing === 'closeup' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         if (config.clipNum === 1 && shotIdx === 0 && activeShot.speaker === 'LUCIA') {
-          // Waist/knees-up opening shot framing Lucia on left third pointing toward sailboat bow
-          camera.position.set(-0.22, 1.24, 2.38 - dolly);
-          camera.lookAt(-0.18, 1.12, -0.80);
+          camera.position.set(-0.26, 1.24, 2.38 - dolly);
+          camera.lookAt(-0.14, 1.12, -0.80);
         } else {
-          camera.position.set(spk.root.position.x + faceSign * 0.56, spk.headY - 0.08, spk.root.position.z + 1.42 - dolly);
-          camera.lookAt(spk.root.position.x, spk.headY - 0.14, spk.root.position.z);
+          camera.position.set(spk.root.position.x + faceSign * 0.54, spk.headY - 0.07, spk.root.position.z + 1.44 - dolly);
+          camera.lookAt(spk.root.position.x, spk.headY - 0.13, spk.root.position.z);
         }
       } else if (framing === 'medium' && spk) {
         if (config.clipNum === 2) {
-          camera.position.set(-0.22, 1.28, 4.30 - dolly);
-          camera.lookAt(-0.16, 1.04, -0.50);
+          camera.position.set(-0.18, 1.30, 4.18 - dolly);
+          camera.lookAt(-0.12, 1.05, -0.55);
         } else {
           const faceSign = Math.sin(spk.root.rotation.y || 0);
-          camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.10 - dolly);
+          camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.12 - dolly);
           camera.lookAt(spk.root.position.x * 0.72, 1.14, -0.25);
         }
       } else if (framing === 'twoshot') {
-        camera.position.set(0.02, 1.28, 3.45 - dolly);
-        camera.lookAt(0.04, 1.04, -0.45);
+        camera.position.set(0.0, 1.26, 3.42 - dolly);
+        camera.lookAt(-0.02, 1.04, -0.50);
       } else {
-        camera.position.set(-0.04, 1.48, 4.45 - dolly * 1.1);
+        camera.position.set(-0.04, 1.46, 4.38 - dolly * 1.1);
         camera.lookAt(-0.04, 1.08, -0.90);
       }
 

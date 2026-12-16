@@ -19,6 +19,6 @@ for j in "${!parts[@]}"; do inputs+=(-i "${parts[$j]}"); filt+="[$j:v][$j:a]"; d
 filt+="concat=n=${#parts[@]}:v=1:a=1[v][a]"
 ffmpeg -loglevel error -y "${inputs[@]}" -filter_complex "$filt" -map "[v]" -map "[a]" -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac "$name-raw.mp4"
 # PS2 look (vertical) + 1.5x speed, pitch kept
-ffmpeg -loglevel error -y -i "$name-raw.mp4" -filter_complex "[0:v]scale=480:854:flags=bilinear,scale=720:1280:flags=bicubic,unsharp=3:3:0.35,eq=contrast=1.03:brightness=0.01:saturation=1.08:gamma=1.02,setpts=PTS/1.5[v];[0:a]atempo=1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k "$name-ps2.mp4"
+ffmpeg -loglevel error -y -i "$name-raw.mp4" -filter_complex "[0:v]scale=406:720:flags=bilinear,scale=720:1280:flags=bicubic,unsharp=3:3:0.25,eq=contrast=1.03:brightness=0.015:saturation=1.04:gamma=1.03,setpts=PTS/1.5[v];[0:a]atempo=1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k "$name-ps2.mp4"
 rm -f "$outdir"/part*.mp4
 echo "wrote $name-ps2.mp4 ($(ffprobe -v error -show_entries format=duration -of csv=p=0 $name-ps2.mp4)s)"
