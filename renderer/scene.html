@@ -550,14 +550,14 @@
             const inv = obj.matrixWorld.clone().invert();
             const pivY = danteHeadMaxY - 0.105;
             const pivZ = danteHeadCz - 0.012;
-            const ang = -0.31;
+            const ang = -0.26;
             const ca = Math.cos(ang), sa = Math.sin(ang);
             for (let i = 0; i < pos.count; i++) {
               wp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
               const dy = wp.y - pivY;
               const dz = wp.z - pivZ;
-              wp.y = pivY + (dy * ca - dz * sa) + 0.011;
-              wp.z = pivZ + (dy * sa + dz * ca) - 0.015;
+              wp.y = pivY + (dy * ca - dz * sa) + 0.004;
+              wp.z = pivZ + (dy * sa + dz * ca) - 0.008;
               wp.applyMatrix4(inv);
               f32[i * 3] = wp.x; f32[i * 3 + 1] = wp.y; f32[i * 3 + 2] = wp.z;
             }
@@ -717,10 +717,10 @@
       env.add(floor);
 
       if (isOutdoor) {
-        // Weathered ranch house porch behind left shoulder + sedan off to far right
+        // Weathered ranch house porch behind left shoulder; suburban props only when non-desert
         await placeEnvAsset(env, '/assets/env_ranch_house.glb', 7.4, [-2.4, 0, -5.8], 0.24, true);
-        await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
         if (!isDesert) {
+          await placeEnvAsset(env, '/assets/env_sedan.glb', 2.6, [3.1, 0, -5.2], -0.45, true);
           await placeEnvAsset(env, '/assets/env_streetlight.glb', 3.5, [-3.9, 0, -4.4], 0.2, false);
         }
 
@@ -795,19 +795,19 @@
           });
           const makeMesa = (rx, rz, topR, botR, h) => {
             const g = new THREE.Group();
-            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.42, botR * 1.32, h * 0.48, 12), mesaMat);
-            talus.position.y = h * 0.24; talus.scale.set(1.52, 1.0, 0.65);
-            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.12, topR * 1.24, h * 0.34, 10), mesaMat);
-            plateau.position.set(-topR * 0.1, h * 0.62, 0); plateau.scale.set(1.38, 1.0, 0.62);
-            const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.30, topR * 0.50, h * 0.32, 8), mesaMat);
-            butte.position.set(topR * 0.42, h * 0.90, 0); butte.scale.set(1.12, 1.0, 0.68);
+            const talus = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.12, botR * 1.04, h * 0.48, 12), mesaMat);
+            talus.position.y = h * 0.24; talus.scale.set(1.22, 1.0, 0.65);
+            const plateau = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.88, topR * 1.02, h * 0.34, 10), mesaMat);
+            plateau.position.set(-topR * 0.08, h * 0.62, 0); plateau.scale.set(1.16, 1.0, 0.62);
+            const butte = new THREE.Mesh(new THREE.CylinderGeometry(topR * 0.28, topR * 0.44, h * 0.34, 8), mesaMat);
+            butte.position.set(topR * 0.32, h * 0.90, 0); butte.scale.set(1.06, 1.0, 0.68);
             g.add(talus, plateau, butte);
             g.position.set(rx, 0, rz);
             return g;
           };
-          env.add(makeMesa(4.6, -32, 3.2, 7.2, 5.8));
-          env.add(makeMesa(-6.2, -36, 3.6, 8.2, 5.2));
-          env.add(makeMesa(12.8, -38, 4.2, 9.0, 5.4));
+          env.add(makeMesa(4.4, -38, 2.8, 5.2, 6.4));
+          env.add(makeMesa(-6.6, -40, 3.2, 5.8, 5.8));
+          env.add(makeMesa(11.8, -42, 3.6, 6.6, 5.9));
         }
       } else {
         const wallColor = /kitchen|bathroom/.test(lower) ? 0xd4dcd2 : /podcast/.test(lower) ? 0x262936 : 0xd5c7b2;
@@ -1086,7 +1086,7 @@
         }
       } else if (framing === 'medium' && spk) {
         if (config.clipNum === 2) {
-          camera.position.set(-0.20, 1.28, 4.18 - dolly);
+          camera.position.set(-0.22, 1.28, 4.30 - dolly);
           camera.lookAt(-0.16, 1.04, -0.50);
         } else {
           const faceSign = Math.sin(spk.root.rotation.y || 0);
