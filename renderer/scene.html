@@ -493,10 +493,10 @@
                   } else if (isRightSleeveStripe || isLeftSleeveStripe || (isGold && !isChestCrown)) {
                     d[i] = 242; d[i + 1] = 243; d[i + 2] = 244;
                   } else {
-                    const baseLum = isChestCrown ? 96 : lum;
-                    const f = Math.max(0.54, Math.min(1.28, 0.55 + baseLum / 145));
+                    const baseLum = Math.max(isChestCrown ? 110 : lum, 88);
+                    const f = Math.max(0.68, Math.min(1.22, 0.52 + baseLum / 160));
                     d[i] = Math.min(255, 22 * f);
-                    d[i + 1] = Math.min(255, 144 * f);
+                    d[i + 1] = Math.min(255, 146 * f);
                     d[i + 2] = Math.min(255, 62 * f);
                   }
                 });
@@ -601,12 +601,18 @@
               const clamped = Math.max(1.08, Math.min(1.132, rn));
               const k = clamped / rn;
               let nx = cx + dx * k;
-              const ny = cy + dy * k;
+              let ny = cy + dy * k;
               let nz = cz + dz * k;
               if (ny < 1.635 && nz > 0.005 && Math.abs(nx) > 0.068) {
                 const t = Math.min(1, (1.635 - ny) / 0.16);
                 nx *= 1.0 - 0.28 * t;
                 nz = Math.min(nz, 0.006 - 0.028 * t);
+              }
+              if (ny < 1.610) {
+                const nt = Math.min(1, (1.610 - ny) / 0.12);
+                ny = 1.610 + (ny - 1.610) * 0.22;
+                nx *= 1.0 - 0.35 * nt;
+                nz = Math.min(nz, -0.018 - 0.025 * nt);
               }
               pos.setXYZ(i, nx, ny, nz);
             }
@@ -729,7 +735,7 @@
 
       if (isDesert) {
         // Continuous 160x160 undulating terracotta desert canyon floor so no sharp flat horizon cutoff ever appears
-        const tGeo = new THREE.PlaneGeometry(170, 170, 110, 110);
+        const tGeo = new THREE.PlaneGeometry(170, 170, 64, 64);
         tGeo.rotateX(-Math.PI / 2);
         const tPos = tGeo.attributes.position;
         const tCols = new Float32Array(tPos.count * 3);
@@ -1173,11 +1179,11 @@
         chars.DANTE.root.rotation.y = -1.10;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.66, 0, 0.22);
+        chars.LUCIA.root.position.set(-0.62, 0, 0.22);
         chars.LUCIA.root.rotation.y = 1.18;
-        chars.DANTE.root.position.set(-0.42, 0, 0.00);
+        chars.DANTE.root.position.set(-0.38, 0, 0.00);
         chars.DANTE.root.rotation.y = 1.08;
-        chars.ROCCO.root.position.set(0.38, 0, 0.22);
+        chars.ROCCO.root.position.set(0.42, 0, 0.22);
         chars.ROCCO.root.rotation.y = -0.34;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
@@ -1308,8 +1314,8 @@
         }
       } else if (framing === 'medium' && spk) {
         if (config.clipNum === 2) {
-          camera.position.set(-0.10, 1.30, 4.46 - dolly);
-          camera.lookAt(-0.12, 1.05, -0.45);
+          camera.position.set(-0.18, 1.32, 4.62 - dolly);
+          camera.lookAt(-0.18, 1.06, -0.45);
         } else {
           const faceSign = Math.sin(spk.root.rotation.y || 0);
           camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.12 - dolly);
@@ -1319,8 +1325,8 @@
         camera.position.set(0.0, 1.26, 3.42 - dolly);
         camera.lookAt(-0.02, 1.04, -0.50);
       } else {
-        camera.position.set(-0.06, 1.42, 4.48 - dolly * 1.1);
-        camera.lookAt(-0.08, 1.06, -0.80);
+        camera.position.set(-0.14, 1.42, 4.62 - dolly * 1.1);
+        camera.lookAt(-0.14, 1.06, -0.80);
       }
 
       renderer.render(scene, camera);
