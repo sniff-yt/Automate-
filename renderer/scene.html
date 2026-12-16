@@ -185,22 +185,22 @@
       cv.width = 256; cv.height = 256;
       const ctx = cv.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0.0, '#aa4e31');
-      g.addColorStop(0.28, '#c66844');
-      g.addColorStop(0.55, '#9d452a');
-      g.addColorStop(0.80, '#cf7d52');
-      g.addColorStop(1.0, '#b5704c');
+      g.addColorStop(0.0, '#b37052');
+      g.addColorStop(0.32, '#c58765');
+      g.addColorStop(0.60, '#a8674b');
+      g.addColorStop(0.84, '#cc9572');
+      g.addColorStop(1.0, '#ba8564');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
       let s = 4242;
       const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-      for (let i = 0; i < 64; i++) {
-        ctx.fillStyle = rnd() > 0.5 ? 'rgba(62,20,12,0.22)' : 'rgba(238,175,126,0.18)';
-        ctx.fillRect(0, rnd() * 256, 256, 2 + rnd() * 5);
+      for (let i = 0; i < 48; i++) {
+        ctx.fillStyle = rnd() > 0.5 ? 'rgba(78,42,28,0.14)' : 'rgba(236,195,160,0.12)';
+        ctx.fillRect(0, rnd() * 256, 256, 2 + rnd() * 6);
       }
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = 'rgba(48,16,8,0.18)';
-        ctx.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 4, 24 + rnd() * 50);
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = 'rgba(65,36,24,0.10)';
+        ctx.fillRect(rnd() * 256, rnd() * 256, 3 + rnd() * 5, 22 + rnd() * 45);
       }
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -345,22 +345,16 @@
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isBrow = u > 0.33 && u < 0.67 && v > 0.24 && v < 0.33 && lum < 135;
-                  const isEyeWingHighlight = u > 0.31 && u < 0.69 && v > 0.29 && v < 0.39 && lum > 170;
-                  const isLip = Math.abs(u - 0.50) < 0.11 && v > 0.45 && v < 0.53 && (r - b) > 25 && lum < 165;
-                  if (isBrow) {
-                    d[i] = 24; d[i + 1] = 18; d[i + 2] = 16;
-                  } else if (isEyeWingHighlight) {
-                    d[i] = 198; d[i + 1] = 148; d[i + 2] = 112;
-                  } else if (isLip) {
-                    d[i] = Math.min(255, r * 0.78);
-                    d[i + 1] = Math.min(255, g * 0.72);
-                    d[i + 2] = Math.min(255, b * 0.72);
-                  } else if (!(v > 0.68 && u < 0.48 && lum < 120)) {
-                    const sh = Math.max(0.76, Math.min(1.08, 0.72 + lum / 340));
-                    d[i] = Math.min(255, 206 * sh);
-                    d[i + 1] = Math.min(255, 154 * sh);
-                    d[i + 2] = Math.min(255, 114 * sh);
+                  const isDarkLine = lum < 82 && u > 0.25 && u < 0.75 && v < 0.55;
+                  const isEyeWingHighlight = u > 0.34 && u < 0.66 && v > 0.30 && v < 0.37 && lum > 182;
+                  if (isEyeWingHighlight) {
+                    d[i] = Math.round(r * 0.55 + 198 * 0.45);
+                    d[i + 1] = Math.round(g * 0.55 + 148 * 0.45);
+                    d[i + 2] = Math.round(b * 0.55 + 112 * 0.45);
+                  } else if (!isDarkLine && !(v > 0.68 && u < 0.48 && lum < 120)) {
+                    d[i] = Math.min(255, r * 1.12 + 10);
+                    d[i + 1] = Math.min(255, g * 1.20 + 12);
+                    d[i + 2] = Math.min(255, b * 1.22 + 8);
                   }
                 });
                 m.color.setHex(0xffffff);
@@ -418,16 +412,17 @@
                   }
                   const du = u - 0.50;
                   const inLipBand = Math.abs(du) < 0.098 && v > 0.440 && v < 0.515;
-                  const inJaw = Math.abs(du) < 0.26 && v > 0.385 && v < 0.605 && ((v > 0.440) || Math.abs(du) > 0.185);
-                  const inStache = Math.abs(du) < 0.092 && v > 0.425 && v < 0.452;
+                  const inJaw = Math.abs(du) < 0.25 && v > 0.395 && v < 0.600 && ((v > 0.448) || Math.abs(du) > 0.185);
+                  const inStache = Math.abs(du) < 0.088 && v > 0.425 && v < 0.448;
                   if (!inLipBand && (inJaw || inStache)) {
-                    const edgeFade = inStache ? 0.55 : Math.min(1.0, (0.605 - v) * 14.0) * Math.min(1.0, (0.26 - Math.abs(du)) * 14.0);
-                    const hsh = (Math.floor(u * 256) * 73856093 ^ Math.floor(v * 256) * 19349663) & 255;
-                    const isSilver = hsh < 68;
-                    const sr = isSilver ? 156 : 42;
-                    const sg = isSilver ? 160 : 40;
-                    const sb = isSilver ? 168 : 42;
-                    const blend = (0.34 + (hsh % 25) * 0.008) * edgeFade;
+                    const edgeFade = inStache ? 0.52 : Math.min(1.0, (0.600 - v) * 14.0) * Math.min(1.0, (0.25 - Math.abs(du)) * 12.0);
+                    const n1 = Math.sin(u * 412.7 + v * 931.3) * 43758.5453;
+                    const frac = n1 - Math.floor(n1);
+                    const isSalt = frac > 0.72;
+                    const sr = isSalt ? 132 : 52;
+                    const sg = isSalt ? 136 : 48;
+                    const sb = isSalt ? 142 : 46;
+                    const blend = (0.30 + frac * 0.16) * edgeFade;
                     d[i] = Math.round(r * (1 - blend) + sr * blend);
                     d[i + 1] = Math.round(g * (1 - blend) + sg * blend);
                     d[i + 2] = Math.round(b * (1 - blend) + sb * blend);
@@ -441,28 +436,34 @@
                 const hCv = document.createElement('canvas');
                 hCv.width = 128; hCv.height = 128;
                 const hCtx = hCv.getContext('2d');
-                hCtx.fillStyle = '#23262d';
+                hCtx.fillStyle = '#363942';
                 hCtx.fillRect(0, 0, 128, 128);
-                for (let sx = 0; sx < 128; sx += 3) {
-                  const isTempleOrFront = sx < 26 || sx > 102 || ((sx * 11) % 23) < 6;
-                  hCtx.fillStyle = isTempleOrFront ? 'rgba(176, 182, 194, 0.72)' : 'rgba(20, 22, 28, 0.55)';
-                  hCtx.fillRect(sx, 0, 2, 128);
+                for (let py = 0; py < 128; py++) {
+                  for (let px = 0; px < 128; px++) {
+                    const vFrac = py / 127;
+                    const uFrac = px / 127;
+                    const silverBias = (1.0 - vFrac) * 0.35 + (Math.abs(uFrac - 0.5) * 0.5);
+                    const grain = Math.sin(px * 0.8 + py * 0.15) * 12 + Math.cos(px * 0.2 - py * 0.4) * 8;
+                    const base = 54 + silverBias * 78 + grain;
+                    hCtx.fillStyle = `rgb(${Math.min(185, Math.max(32, Math.round(base)))},${Math.min(188, Math.max(34, Math.round(base + 2)))},${Math.min(196, Math.max(38, Math.round(base + 6)))})`;
+                    hCtx.fillRect(px, py, 1, 1);
+                  }
                 }
                 const hTex = new THREE.CanvasTexture(hCv);
                 hTex.colorSpace = THREE.SRGBColorSpace;
                 hTex.needsUpdate = true;
                 m.map = hTex;
                 m.color.setHex(0xffffff);
-                m.roughness = 0.76;
+                m.roughness = 0.78;
                 m.needsUpdate = true;
               } else if (n.includes('glasses')) {
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
                   if (lum > 185 && Math.abs(d[i] - d[i + 2]) < 24) {
                     d[i] = 220; d[i + 1] = 232; d[i + 2] = 242;
-                    d[i + 3] = 26;
+                    d[i + 3] = 24;
                   } else if (lum > 95) {
-                    d[i] = 192; d[i + 1] = 198; d[i + 2] = 208; d[i + 3] = 255;
+                    d[i] = 188; d[i + 1] = 194; d[i + 2] = 204; d[i + 3] = 255;
                   } else {
                     d[i] = 44; d[i + 1] = 46; d[i + 2] = 52; d[i + 3] = 255;
                   }
@@ -478,7 +479,7 @@
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isTee = u > 0.34 && u < 0.76 && v > 0.50 && v < 0.92;
+                  const isTee = u > 0.43 && u < 0.76 && v > 0.48 && v < 0.94 && r > 118 && (Math.max(r, g, b) - Math.min(r, g, b)) < 26;
                   const isChestCrown = u > 0.80 && v > 0.50 && v < 0.70;
                   const isTeeCrown = u > 0.65 && u < 0.78 && v > 0.63 && v < 0.76 && r > b + 20;
                   const isGold = r > 125 && (r - b) > 34;
@@ -528,10 +529,11 @@
                   } else if (isEyeCrease) {
                     d[i] = 56; d[i + 1] = 36; d[i + 2] = 24;
                   } else if (isFacialHair) {
-                    const hsh = ((Math.floor(u * 256) * 73856093 ^ Math.floor(v * 256) * 19349663) & 255) / 255;
+                    const n1 = Math.sin(u * 412.7 + v * 931.3) * 43758.5453;
+                    const hsh = n1 - Math.floor(n1);
                     const skinR = 236, skinG = 186, skinB = 156;
                     const gingR = 178, gingG = 86, gingB = 42;
-                    const st = 0.34 + hsh * 0.28;
+                    const st = 0.28 + hsh * 0.24;
                     d[i] = Math.round(skinR * (1 - st) + gingR * st);
                     d[i + 1] = Math.round(skinG * (1 - st) + gingG * st);
                     d[i + 2] = Math.round(skinB * (1 - st) + gingB * st);
@@ -723,7 +725,7 @@
       const isNight = /night|dark|3 am|dusk|evening|podcast/.test(lower);
 
       scene.background = makeSkyTex(isDesert || isOutdoor, isNight);
-      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xefe3cb : 0xc0cad4, 22, 74);
+      scene.fog = new THREE.Fog(isNight ? 0x14182a : isDesert ? 0xf0e4cf : 0xc0cad4, 15, 58);
 
       if (isDesert) {
         // Continuous 160x160 undulating terracotta desert canyon floor so no sharp flat horizon cutoff ever appears
@@ -731,9 +733,9 @@
         tGeo.rotateX(-Math.PI / 2);
         const tPos = tGeo.attributes.position;
         const tCols = new Float32Array(tPos.count * 3);
-        const cYard = new THREE.Color(0xc29e74);
-        const cSand = new THREE.Color(0xc97b50);
-        const cCliff = new THREE.Color(0xa85032);
+        const cYard = new THREE.Color(0xc5a882);
+        const cSand = new THREE.Color(0xc88d65);
+        const cCliff = new THREE.Color(0xb46d4c);
         const tmpCol = new THREE.Color();
         for (let i = 0; i < tPos.count; i++) {
           const x = tPos.getX(i);
@@ -945,7 +947,7 @@
           // Full panoramic Monument Valley sandstone mesas & Mitten Butte spires across horizon
           const mesaMat = new THREE.MeshStandardMaterial({
             map: makeMesaCliffTex(),
-            color: 0xc86e48,
+            color: 0xd8a68a,
             roughness: 0.96,
             flatShading: true,
           });
@@ -1041,73 +1043,67 @@
         });
 
         let propY = 0;
-        const propX = isBoat ? 1.05 : 0.15;
-        const propZ = isBoat ? -2.95 : -2.85;
-        const propRy = isBoat ? 1.24 : 0.32;
+        const propX = isBoat ? 1.48 : 0.15;
+        const propZ = isBoat ? -3.05 : -2.85;
+        const propRy = isBoat ? 0.92 : 0.32;
 
         if (isBoat && isOutdoor) {
-          // Weathered steel A-frame boat trailer with exposed front tongue + black jockey caster wheel
+          // Weathered steel A-frame boat trailer with visible front tongue + black jockey caster wheel
           const trGroup = new THREE.Group();
           const rustSteelMat = new THREE.MeshStandardMaterial({ color: 0x998876, roughness: 0.92, metalness: 0.12 });
           const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x5c534a, roughness: 0.90, metalness: 0.15 });
           const tireMat = new THREE.MeshStandardMaterial({ color: 0x222326, roughness: 0.94 });
-          const bunkMat = new THREE.MeshStandardMaterial({ color: 0x7a624a, roughness: 0.92 });
 
-          // Twin A-frame side rails from stern (-Z=bow in boat local space! -> bow is at -Z!)
           for (const sx of [-1, 1]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 2.30), rustSteelMat);
-            rail.position.set(sx * 0.42, 0.32, 0.25);
-            rail.rotation.y = sx * 0.14;
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, 2.05), rustSteelMat);
+            rail.position.set(sx * 0.36, 0.28, 0.20);
+            rail.rotation.y = sx * 0.12;
             rail.castShadow = true;
-            // Front A-frame tongue beams converging forward toward bow hitch (z = -2.15)
-            const tongueArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, 1.38), rustSteelMat);
-            tongueArm.position.set(sx * 0.17, 0.30, -1.52);
-            tongueArm.rotation.y = sx * 0.25;
+            const tongueArm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, 1.30), rustSteelMat);
+            tongueArm.position.set(sx * 0.16, 0.27, -1.42);
+            tongueArm.rotation.y = sx * 0.24;
             tongueArm.castShadow = true;
-            // Timber bunk rails cradling hull
-            const bunk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 1.85), bunkMat);
-            bunk.position.set(sx * 0.34, 0.42, 0.15);
+            const bunk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.35), darkSteelMat);
+            bunk.position.set(sx * 0.26, 0.35, 0.10);
             trGroup.add(rail, tongueArm, bunk);
           }
-          // Center tongue bar + coupler + vertical jack post + black jockey caster wheel!
-          const tongueBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.08, 1.25), rustSteelMat);
-          tongueBar.position.set(0, 0.30, -1.68);
+          const tongueBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.25), rustSteelMat);
+          tongueBar.position.set(0, 0.27, -1.60);
           tongueBar.castShadow = true;
           const jackPost = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.055), darkSteelMat);
-          jackPost.position.set(0, 0.23, -1.95);
+          jackPost.position.set(0, 0.22, -1.96);
           jackPost.castShadow = true;
-          const casterWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.055, 14), tireMat);
+          const casterWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 14), tireMat);
           casterWheel.rotation.z = Math.PI / 2;
-          casterWheel.position.set(0, 0.08, -1.95);
+          casterWheel.position.set(0, 0.085, -1.96);
           casterWheel.castShadow = true;
           trGroup.add(tongueBar, jackPost, casterWheel);
 
-          // Single axle + low trailer wheels + matte painted steel mudguards (won't obscure boat!)
-          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.38, 10), darkSteelMat);
+          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 1.24, 10), darkSteelMat);
           axle.rotation.z = Math.PI / 2;
-          axle.position.set(0, 0.24, 0.28);
+          axle.position.set(0, 0.22, 0.25);
           trGroup.add(axle);
           for (const sx of [-1, 1]) {
-            const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.17, 16), tireMat);
+            const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 16), tireMat);
             tire.rotation.z = Math.PI / 2;
-            tire.position.set(sx * 0.65, 0.24, 0.28);
+            tire.position.set(sx * 0.58, 0.22, 0.25);
             tire.castShadow = true;
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 12), rustSteelMat);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.17, 12), rustSteelMat);
             hub.rotation.z = Math.PI / 2;
-            hub.position.set(sx * 0.65, 0.24, 0.28);
+            hub.position.set(sx * 0.58, 0.22, 0.25);
             const fender = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.28, 0.28, 0.20, 12, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+              new THREE.CylinderGeometry(0.26, 0.26, 0.18, 12, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
               rustSteelMat
             );
             fender.rotation.z = Math.PI / 2;
-            fender.position.set(sx * 0.65, 0.25, 0.28);
+            fender.position.set(sx * 0.58, 0.23, 0.25);
             trGroup.add(tire, hub, fender);
           }
 
           trGroup.position.set(propX, 0, propZ);
           trGroup.rotation.y = propRy;
           env.add(trGroup);
-          propY = 0.44;
+          propY = 0.36;
         } else if (needsTable) {
           const stand = new THREE.Mesh(
             new THREE.BoxGeometry(1.15, 0.56, 0.78),
@@ -1177,12 +1173,12 @@
         chars.DANTE.root.rotation.y = -1.10;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.74, 0, 0.20);
+        chars.LUCIA.root.position.set(-0.66, 0, 0.22);
         chars.LUCIA.root.rotation.y = 1.18;
-        chars.DANTE.root.position.set(-0.48, 0, -0.02);
+        chars.DANTE.root.position.set(-0.42, 0, 0.00);
         chars.DANTE.root.rotation.y = 1.08;
-        chars.ROCCO.root.position.set(0.40, 0, 0.22);
-        chars.ROCCO.root.rotation.y = -0.28;
+        chars.ROCCO.root.position.set(0.38, 0, 0.22);
+        chars.ROCCO.root.rotation.y = -0.34;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -1241,7 +1237,7 @@
           openAmt = isSpeaking ? (0.14 + amp * 0.44) : 0.0;
         }
         setMorph(c, 'mouthOpen', openAmt);
-        setMorph(c, 'mouthSmile', name === 'ROCCO' ? 0.88 : 0.0);
+        setMorph(c, 'mouthSmile', name === 'ROCCO' ? 0.92 : 0.0);
 
         const headNod = name === 'ROCCO'
           ? (isSpeaking ? -0.07 + Math.sin(t * 7.0) * 0.05 : -0.04 + Math.sin(t * 1.4) * 0.015)
@@ -1304,16 +1300,16 @@
       if (framing === 'closeup' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         if (config.clipNum === 1 && shotIdx === 0 && activeShot.speaker === 'LUCIA') {
-          camera.position.set(-0.26, 1.24, 2.38 - dolly);
-          camera.lookAt(-0.14, 1.12, -0.80);
+          camera.position.set(-0.24, 1.24, 2.38 - dolly);
+          camera.lookAt(-0.12, 1.12, -0.80);
         } else {
           camera.position.set(spk.root.position.x + faceSign * 0.54, spk.headY - 0.07, spk.root.position.z + 1.44 - dolly);
           camera.lookAt(spk.root.position.x, spk.headY - 0.13, spk.root.position.z);
         }
       } else if (framing === 'medium' && spk) {
         if (config.clipNum === 2) {
-          camera.position.set(-0.18, 1.30, 4.18 - dolly);
-          camera.lookAt(-0.12, 1.05, -0.55);
+          camera.position.set(-0.10, 1.30, 4.46 - dolly);
+          camera.lookAt(-0.12, 1.05, -0.45);
         } else {
           const faceSign = Math.sin(spk.root.rotation.y || 0);
           camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.12 - dolly);
@@ -1323,8 +1319,8 @@
         camera.position.set(0.0, 1.26, 3.42 - dolly);
         camera.lookAt(-0.02, 1.04, -0.50);
       } else {
-        camera.position.set(-0.04, 1.46, 4.38 - dolly * 1.1);
-        camera.lookAt(-0.04, 1.08, -0.90);
+        camera.position.set(-0.06, 1.42, 4.48 - dolly * 1.1);
+        camera.lookAt(-0.08, 1.06, -0.80);
       }
 
       renderer.render(scene, camera);
