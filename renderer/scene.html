@@ -564,11 +564,11 @@
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const inMouthBag = (u < 0.18 && v > 0.70 && v < 0.78 && lum < 120) || (u > 0.25 && u < 0.39 && v > 0.91);
+                  const inMouthBag = (u >= 0.02 && u <= 0.19 && v >= 0.715 && v <= 0.775) || (u >= 0.25 && u <= 0.39 && v >= 0.91);
                   const isEyeCrease = v < 0.37 && u > 0.30 && u < 0.70 && lum < 64;
                   const isFacialHair = !isEyeCrease && u > 0.20 && u < 0.80 && v > 0.22 && v < 0.64 && lum < 86 && (r - b) < 78;
                   if (inMouthBag) {
-                    d[i] = 28; d[i + 1] = 10; d[i + 2] = 10;
+                    d[i] = 16; d[i + 1] = 6; d[i + 2] = 6;
                   } else if (isEyeCrease) {
                     d[i] = 52; d[i + 1] = 32; d[i + 2] = 22;
                   } else if (isFacialHair) {
@@ -591,8 +591,8 @@
                 m.color.setHex(0xffffff);
               } else if (n.includes('teeth')) {
                 m.roughness = 0.45;
-                m.color.setHex(0xfbf9f4);
-                if (m.emissive) m.emissive.setHex(0x282620);
+                m.color.setHex(0xf5f2eb);
+                if (m.emissive) m.emissive.setHex(0x161512);
               } else if (n.includes('body')) {
                 m.map = null;
                 m.color.setHex(0xe2ad8c);
@@ -933,7 +933,7 @@
           );
           water.rotation.x = -Math.PI / 2; water.position.y = 0.20;
           poolGroup.add(wall, rim, midRing, water);
-          poolGroup.position.set(1.24, 0, -0.68);
+          poolGroup.position.set(1.54, 0, -0.72);
           poolGroup.visible = (config.clipNum === 2);
           env.add(poolGroup);
 
@@ -972,7 +972,7 @@
             }
             return cg;
           };
-          for (const [cx, cz, ch, ry, clip2Only] of [[1.12, -4.85, 2.34, 0.22, true], [2.45, -9.2, 2.15, -0.25, false], [-1.25, -11.4, 2.05, 0.9, false], [4.6, -10.5, 2.45, -0.4, false]]) {
+          for (const [cx, cz, ch, ry, clip2Only] of [[0.98, -4.85, 2.34, 0.22, true], [2.45, -9.2, 2.15, -0.25, false], [-1.25, -11.4, 2.05, 0.9, false], [4.6, -10.5, 2.45, -0.4, false]]) {
             const sg = buildSaguaro(ch);
             sg.position.set(cx, 0, cz);
             sg.rotation.y = ry;
@@ -1089,8 +1089,8 @@
         });
 
         let propY = 0;
-        const propX = isBoat ? 1.38 : 0.15;
-        const propZ = isBoat ? -3.12 : -2.85;
+        const propX = isBoat ? (config.clipNum === 2 ? 2.15 : 1.38) : 0.15;
+        const propZ = isBoat ? (config.clipNum === 2 ? -3.45 : -3.12) : -2.85;
         const propRy = isBoat ? 0.94 : 0.32;
 
         if (isBoat && isOutdoor) {
