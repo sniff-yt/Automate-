@@ -373,10 +373,13 @@
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
                   const isDarkLine = lum < 86 && u > 0.25 && u < 0.75 && v < 0.55;
                   const isEyeWingHighlight = u > 0.34 && u < 0.66 && v > 0.30 && v < 0.37 && lum > 182;
+                  const isNeckTattoo = v >= 0.55 && v <= 0.68 && (u < 0.42 || u > 0.58) && lum < 135;
                   if (isEyeWingHighlight) {
                     d[i] = Math.round(r * 0.55 + 206 * 0.45);
                     d[i + 1] = Math.round(g * 0.55 + 158 * 0.45);
                     d[i + 2] = Math.round(b * 0.55 + 120 * 0.45);
+                  } else if (isNeckTattoo) {
+                    d[i] = 216; d[i + 1] = 165; d[i + 2] = 126;
                   } else if (isDarkLine) {
                     d[i] = Math.round(r * 0.72);
                     d[i + 1] = Math.round(g * 0.70);
