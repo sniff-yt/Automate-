@@ -442,32 +442,33 @@
                     return;
                   }
                   const du = u - 0.50;
-                  const inLipBand = Math.abs(du) < 0.098 && v > 0.440 && v < 0.515;
-                  const jawEll = Math.hypot(du / 0.235, (v - 0.525) / 0.115);
-                  const inStache = Math.abs(du) < 0.088 && v > 0.425 && v < 0.448;
-                  const br = Math.min(255, r * 1.12 + 12);
-                  const bg = Math.min(255, g * 1.15 + 10);
-                  const bb = Math.min(255, b * 1.14 + 8);
-                  if (!inLipBand && (jawEll < 1.0 || inStache)) {
-                    const edgeFade = inStache ? 0.52 : Math.max(0.0, Math.min(1.0, (1.0 - jawEll) * 2.4));
-                    if (edgeFade > 0.02) {
-                      const n1 = Math.sin(u * 412.7 + v * 931.3) * 43758.5453;
-                      const frac = n1 - Math.floor(n1);
-                      const isSalt = frac > 0.72;
-                      const sr = isSalt ? 136 : 56;
-                      const sg = isSalt ? 140 : 52;
-                      const sb = isSalt ? 146 : 50;
-                      const blend = (0.30 + frac * 0.16) * edgeFade;
-                      d[i] = Math.round(br * (1 - blend) + sr * blend);
-                      d[i + 1] = Math.round(bg * (1 - blend) + sg * blend);
-                      d[i + 2] = Math.round(bb * (1 - blend) + sb * blend);
-                    } else {
-                      d[i] = br; d[i + 1] = bg; d[i + 2] = bb;
-                    }
+                  // Smooth elliptical lip clearing so beard fades organically into cheeks (zero rectangular corner!)
+                  const lipEll = Math.hypot(du / 0.088, (v - 0.478) / 0.036);
+                  const mouthClear = Math.max(0.0, Math.min(1.0, (lipEll - 0.78) / 0.55));
+                  const jawEll = Math.hypot(du / 0.232, (v - 0.528) / 0.114);
+                  const stacheEll = Math.hypot(du / 0.088, (v - 0.435) / 0.016);
+                  const stacheFade = Math.max(0.0, Math.min(1.0, (1.0 - stacheEll) * 2.2));
+                  const jawFade = jawEll < 1.0 ? Math.max(0.0, Math.min(1.0, (1.0 - jawEll) * 2.5)) * mouthClear : 0.0;
+                  const edgeFade = Math.max(jawFade, stacheFade * 0.62);
+                  const br = Math.min(255, r * 1.10 + 10);
+                  const bg = Math.min(255, g * 1.13 + 8);
+                  const bb = Math.min(255, b * 1.12 + 6);
+                  if (edgeFade > 0.02) {
+                    const n1 = Math.sin(u * 412.7 + v * 931.3) * 43758.5453;
+                    const frac = n1 - Math.floor(n1);
+                    const isSalt = frac > 0.74;
+                    const sr = isSalt ? 118 : 44;
+                    const sg = isSalt ? 120 : 40;
+                    const sb = isSalt ? 126 : 38;
+                    const blend = (0.34 + frac * 0.18) * edgeFade;
+                    d[i] = Math.round(br * (1 - blend) + sr * blend);
+                    d[i + 1] = Math.round(bg * (1 - blend) + sg * blend);
+                    d[i + 2] = Math.round(bb * (1 - blend) + sb * blend);
                   } else {
                     d[i] = br; d[i + 1] = bg; d[i + 2] = bb;
                   }
                 });
+                m.roughness = 0.90;
                 m.color.setHex(0xffffff);
               } else if (n.includes('body')) {
                 m.map = null;
@@ -476,16 +477,18 @@
                 const hCv = document.createElement('canvas');
                 hCv.width = 128; hCv.height = 128;
                 const hCtx = hCv.getContext('2d');
-                hCtx.fillStyle = '#484c56';
+                hCtx.fillStyle = '#25272d';
                 hCtx.fillRect(0, 0, 128, 128);
                 for (let py = 0; py < 128; py++) {
                   for (let px = 0; px < 128; px++) {
                     const vFrac = py / 127;
                     const uFrac = px / 127;
-                    const silverBias = (1.0 - vFrac) * 0.35 + (Math.abs(uFrac - 0.5) * 0.5);
-                    const grain = Math.sin(px * 0.8 + py * 0.15) * 12 + Math.cos(px * 0.2 - py * 0.4) * 8;
-                    const base = 68 + silverBias * 74 + grain;
-                    hCtx.fillStyle = `rgb(${Math.min(194, Math.max(54, Math.round(base)))},${Math.min(198, Math.max(56, Math.round(base + 2)))},${Math.min(206, Math.max(60, Math.round(base + 6)))})`;
+                    // Sleek dark slate hair with salt-and-pepper silver temple/crown streaks matching ref #3
+                    const streak = Math.max(0, Math.sin(px * 0.72 + py * 0.12) * 0.65 + Math.cos(px * 1.4 - py * 0.25) * 0.35);
+                    const templeSilver = (1.0 - vFrac) * 0.22 + (Math.abs(uFrac - 0.5) * 0.48);
+                    const isSalt = streak > 0.52 || templeSilver > 0.42;
+                    const base = 36 + templeSilver * 48 + (isSalt ? streak * 64 : streak * 16);
+                    hCtx.fillStyle = `rgb(${Math.min(168, Math.max(30, Math.round(base)))},${Math.min(172, Math.max(31, Math.round(base + 2)))},${Math.min(178, Math.max(34, Math.round(base + 5)))})`;
                     hCtx.fillRect(px, py, 1, 1);
                   }
                 }
@@ -497,7 +500,7 @@
                 m.roughnessMap = null;
                 m.side = THREE.FrontSide;
                 m.color.setHex(0xffffff);
-                m.roughness = 0.78;
+                m.roughness = 0.80;
                 m.needsUpdate = true;
               } else if (n.includes('glasses')) {
                 remapMaterialTexture(m, (d, i) => {
@@ -519,25 +522,20 @@
               }
             } else if (kind === 'ROCCO') {
               if (n.includes('outfit_top')) {
-                remapMaterialTexture(m, (d, i, u, v, mr) => {
+                remapMaterialTexture(m, (d, i, u, v, mr, mg) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const isTee = u > 0.43 && u < 0.76 && v > 0.48 && v < 0.94 && r > 118 && (Math.max(r, g, b) - Math.min(r, g, b)) < 26;
-                  const isChestCrown = u > 0.76 && v > 0.45 && v < 0.76;
-                  const isTeeCrown = u > 0.65 && u < 0.78 && v > 0.63 && v < 0.76 && r > b + 20;
-                  if (isTeeCrown) {
-                    d[i] = 236; d[i + 1] = 235; d[i + 2] = 232;
-                  } else if (isTee) {
-                    const f = Math.max(0.86, Math.min(1.02, 0.82 + lum / 560));
+                  if (mr > 110) {
+                    d[i] = 246; d[i + 1] = 246; d[i + 2] = 244;
+                  } else if (mg > 110) {
+                    const f = Math.max(0.88, Math.min(1.03, 0.84 + lum / 560));
                     d[i] = Math.round(240 * f); d[i + 1] = Math.round(239 * f); d[i + 2] = Math.round(236 * f);
-                  } else if (mr > 110) {
-                    d[i] = 244; d[i + 1] = 244; d[i + 2] = 242;
                   } else {
-                    const baseLum = isChestCrown ? 112 : Math.max(lum, 94);
-                    const f = Math.max(0.74, Math.min(1.22, 0.56 + baseLum / 162));
-                    d[i] = Math.min(255, Math.round(20 * f));
-                    d[i + 1] = Math.min(255, Math.round(142 * f));
-                    d[i + 2] = Math.min(255, Math.round(58 * f));
+                    const baseLum = Math.max(lum, 96);
+                    const f = Math.max(0.76, Math.min(1.20, 0.58 + baseLum / 162));
+                    d[i] = Math.min(255, Math.round(18 * f));
+                    d[i + 1] = Math.min(255, Math.round(146 * f));
+                    d[i + 2] = Math.min(255, Math.round(56 * f));
                   }
                 });
                 m.normalMap = null;
@@ -548,10 +546,10 @@
                   if (mr > 110) {
                     d[i] = 242; d[i + 1] = 242; d[i + 2] = 240;
                   } else {
-                    const f = Math.max(0.58, Math.min(1.20, 0.56 + lum / 155));
-                    d[i] = Math.min(255, Math.round(20 * f));
-                    d[i + 1] = Math.min(255, Math.round(138 * f));
-                    d[i + 2] = Math.min(255, Math.round(56 * f));
+                    const f = Math.max(0.60, Math.min(1.18, 0.58 + lum / 155));
+                    d[i] = Math.min(255, Math.round(18 * f));
+                    d[i + 1] = Math.min(255, Math.round(142 * f));
+                    d[i + 2] = Math.min(255, Math.round(54 * f));
                   }
                 });
                 m.color.setHex(0xffffff);
@@ -576,9 +574,9 @@
                   } else if (isFacialHair) {
                     const n1 = Math.sin(u * 412.7 + v * 931.3) * 43758.5453;
                     const hsh = n1 - Math.floor(n1);
-                    const skinR = 232, skinG = 176, skinB = 144;
-                    const gingR = 166, gingG = 72, gingB = 34;
-                    const st = 0.42 + hsh * 0.24;
+                    const skinR = 234, skinG = 178, skinB = 146;
+                    const gingR = 186, gingG = 78, gingB = 26;
+                    const st = 0.44 + hsh * 0.24;
                     d[i] = Math.round(skinR * (1 - st) + gingR * st);
                     d[i + 1] = Math.round(skinG * (1 - st) + gingG * st);
                     d[i + 2] = Math.round(skinB * (1 - st) + gingB * st);
@@ -589,7 +587,12 @@
                     d[i + 2] = Math.min(255, Math.round(146 * shade));
                   }
                 });
+                m.roughness = 0.88;
                 m.color.setHex(0xffffff);
+              } else if (n.includes('teeth')) {
+                m.roughness = 0.45;
+                m.color.setHex(0xfbf9f4);
+                if (m.emissive) m.emissive.setHex(0x282620);
               } else if (n.includes('body')) {
                 m.map = null;
                 m.color.setHex(0xe2ad8c);
@@ -598,9 +601,9 @@
                 m.color.setHex(0xffffff);
                 remapMaterialTexture(m, (d, i) => {
                   const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                  const f = 0.58 + (lum / 255) * 0.68;
-                  d[i] = Math.min(255, Math.round(198 * f));
-                  d[i + 1] = Math.min(255, Math.round(80 * f));
+                  const f = 0.86 + Math.min(1.0, lum / 110) * 0.34;
+                  d[i] = Math.min(255, Math.round(218 * f));
+                  d[i + 1] = Math.min(255, Math.round(92 * f));
                   d[i + 2] = Math.min(255, Math.round(24 * f));
                 });
               }
@@ -930,7 +933,8 @@
           );
           water.rotation.x = -Math.PI / 2; water.position.y = 0.20;
           poolGroup.add(wall, rim, midRing, water);
-          poolGroup.position.set(1.54, 0, -0.68);
+          poolGroup.position.set(1.38, 0, -0.82);
+          poolGroup.visible = (config.clipNum === 2);
           env.add(poolGroup);
 
           // Matte muted dusty olive low-poly saguaro cacti in desert mid-ground
@@ -968,7 +972,7 @@
             }
             return cg;
           };
-          for (const [cx, cz, ch, ry] of [[-0.32, -5.4, 2.38, 0.18], [0.45, -9.2, 2.15, -0.25], [-2.25, -11.4, 2.05, 0.9], [4.6, -10.5, 2.45, -0.4]]) {
+          for (const [cx, cz, ch, ry] of [[1.08, -4.85, 2.34, 0.22], [2.45, -9.2, 2.15, -0.25], [-1.25, -11.4, 2.05, 0.9], [4.6, -10.5, 2.45, -0.4]]) {
             const sg = buildSaguaro(ch);
             sg.position.set(cx, 0, cz);
             sg.rotation.y = ry;
@@ -1218,12 +1222,12 @@
         chars.DANTE.root.rotation.y = -1.14;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.64, 0, -0.10);
+        chars.LUCIA.root.position.set(-0.48, 0, -0.22);
         chars.LUCIA.root.rotation.y = 1.28;
-        chars.DANTE.root.position.set(-0.84, 0, 0.24);
+        chars.DANTE.root.position.set(-0.80, 0, 0.16);
         chars.DANTE.root.rotation.y = 1.24;
-        chars.ROCCO.root.position.set(0.24, 0, 0.08);
-        chars.ROCCO.root.rotation.y = -0.34;
+        chars.ROCCO.root.position.set(0.48, 0, -0.45);
+        chars.ROCCO.root.rotation.y = -0.42;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -1290,7 +1294,7 @@
         // Character-accurate mouth kinematics: Dante stays deadpan tight-lipped, Rocco keeps big cheerful open grin
         let openAmt = 0;
         if (name === 'ROCCO') {
-          openAmt = isSpeaking ? (0.54 + amp * 0.42) : 0.38;
+          openAmt = isSpeaking ? (0.62 + amp * 0.36) : 0.52;
         } else if (name === 'DANTE') {
           openAmt = isSpeaking ? (0.04 + amp * 0.22) : 0.0;
         } else {
@@ -1368,16 +1372,16 @@
       if (framing === 'closeup' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         if (config.clipNum === 1 && shotIdx === 0 && activeShot.speaker === 'LUCIA') {
-          camera.position.set(-0.42, 1.24, 2.86 - dolly);
-          camera.lookAt(-0.20, 1.12, -0.50);
+          camera.position.set(-0.36, 1.32, 2.48 - dolly);
+          camera.lookAt(-0.14, 1.24, -0.50);
         } else {
           camera.position.set(spk.root.position.x + faceSign * 0.42, spk.headY - 0.06, spk.root.position.z + 1.06 - dolly);
           camera.lookAt(spk.root.position.x, spk.headY - 0.14, spk.root.position.z);
         }
       } else if (config.clipNum === 2) {
-        // Clip 2 non-closeup shots (medium / twoshot / wide) frame all 3 characters, Saguaro & kiddie pool!
-        camera.position.set(-0.18, 1.22, 5.05 - dolly);
-        camera.lookAt(-0.16, 0.94, -0.45);
+        // Clip 2 diagonal yard view: Dante/Lucia left edge, open Saguaro sky gap, Rocco + pool + sailboat right
+        camera.position.set(-1.65, 1.18, 4.05 - dolly);
+        camera.lookAt(0.18, 0.96, -0.38);
       } else if (framing === 'medium' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.12 - dolly);
