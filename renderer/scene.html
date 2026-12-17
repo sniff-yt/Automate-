@@ -477,18 +477,18 @@
                 const hCv = document.createElement('canvas');
                 hCv.width = 128; hCv.height = 128;
                 const hCtx = hCv.getContext('2d');
-                hCtx.fillStyle = '#25272d';
+                hCtx.fillStyle = '#34373e';
                 hCtx.fillRect(0, 0, 128, 128);
                 for (let py = 0; py < 128; py++) {
                   for (let px = 0; px < 128; px++) {
                     const vFrac = py / 127;
                     const uFrac = px / 127;
-                    // Sleek dark slate hair with salt-and-pepper silver temple/crown streaks matching ref #3
-                    const streak = Math.max(0, Math.sin(px * 0.72 + py * 0.12) * 0.65 + Math.cos(px * 1.4 - py * 0.25) * 0.35);
-                    const templeSilver = (1.0 - vFrac) * 0.22 + (Math.abs(uFrac - 0.5) * 0.48);
-                    const isSalt = streak > 0.52 || templeSilver > 0.42;
-                    const base = 36 + templeSilver * 48 + (isSalt ? streak * 64 : streak * 16);
-                    hCtx.fillStyle = `rgb(${Math.min(168, Math.max(30, Math.round(base)))},${Math.min(172, Math.max(31, Math.round(base + 2)))},${Math.min(178, Math.max(34, Math.round(base + 5)))})`;
+                    // Fine micro-strand charcoal & silver-grey salt-and-pepper texture (zero thick zebra bands!)
+                    const micro = Math.sin(px * 2.6 + py * 0.45) * 0.55 + Math.cos(px * 4.1 - py * 0.7) * 0.45;
+                    const saltPepper = ((px * 17 + py * 31) % 7) > 4 ? 12 : -6;
+                    const templeSilver = (1.0 - vFrac) * 0.20 + Math.abs(uFrac - 0.5) * 0.38;
+                    const base = 48 + templeSilver * 48 + micro * 10 + saltPepper;
+                    hCtx.fillStyle = `rgb(${Math.min(165, Math.max(32, Math.round(base)))},${Math.min(169, Math.max(33, Math.round(base + 2)))},${Math.min(176, Math.max(36, Math.round(base + 5)))})`;
                     hCtx.fillRect(px, py, 1, 1);
                   }
                 }
@@ -564,11 +564,11 @@
                 remapMaterialTexture(m, (d, i, u, v) => {
                   const r = d[i], g = d[i + 1], b = d[i + 2];
                   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                  const inMouthBag = v > 0.66 && v < 0.85 && u < 0.45 && lum < 82;
+                  const inMouthBag = (u < 0.18 && v > 0.70 && v < 0.78 && lum < 120) || (u > 0.25 && u < 0.39 && v > 0.91);
                   const isEyeCrease = v < 0.37 && u > 0.30 && u < 0.70 && lum < 64;
                   const isFacialHair = !isEyeCrease && u > 0.20 && u < 0.80 && v > 0.22 && v < 0.64 && lum < 86 && (r - b) < 78;
                   if (inMouthBag) {
-                    return;
+                    d[i] = 28; d[i + 1] = 10; d[i + 2] = 10;
                   } else if (isEyeCrease) {
                     d[i] = 52; d[i + 1] = 32; d[i + 2] = 22;
                   } else if (isFacialHair) {
@@ -933,7 +933,7 @@
           );
           water.rotation.x = -Math.PI / 2; water.position.y = 0.20;
           poolGroup.add(wall, rim, midRing, water);
-          poolGroup.position.set(1.38, 0, -0.82);
+          poolGroup.position.set(1.24, 0, -0.68);
           poolGroup.visible = (config.clipNum === 2);
           env.add(poolGroup);
 
@@ -972,10 +972,11 @@
             }
             return cg;
           };
-          for (const [cx, cz, ch, ry] of [[1.08, -4.85, 2.34, 0.22], [2.45, -9.2, 2.15, -0.25], [-1.25, -11.4, 2.05, 0.9], [4.6, -10.5, 2.45, -0.4]]) {
+          for (const [cx, cz, ch, ry, clip2Only] of [[1.12, -4.85, 2.34, 0.22, true], [2.45, -9.2, 2.15, -0.25, false], [-1.25, -11.4, 2.05, 0.9, false], [4.6, -10.5, 2.45, -0.4, false]]) {
             const sg = buildSaguaro(ch);
             sg.position.set(cx, 0, cz);
             sg.rotation.y = ry;
+            if (clip2Only) sg.visible = (config.clipNum === 2);
             env.add(sg);
           }
 
@@ -1222,12 +1223,12 @@
         chars.DANTE.root.rotation.y = -1.14;
         scene.add(chars.LUCIA.root, chars.DANTE.root);
       } else {
-        chars.LUCIA.root.position.set(-0.48, 0, -0.22);
+        chars.LUCIA.root.position.set(-0.55, 0, -0.16);
         chars.LUCIA.root.rotation.y = 1.28;
-        chars.DANTE.root.position.set(-0.80, 0, 0.16);
+        chars.DANTE.root.position.set(-0.72, 0, 0.16);
         chars.DANTE.root.rotation.y = 1.24;
-        chars.ROCCO.root.position.set(0.48, 0, -0.45);
-        chars.ROCCO.root.rotation.y = -0.42;
+        chars.ROCCO.root.position.set(0.44, 0, -0.35);
+        chars.ROCCO.root.rotation.y = -0.32;
         scene.add(chars.ROCCO.root, chars.DANTE.root, chars.LUCIA.root);
       }
 
@@ -1372,16 +1373,16 @@
       if (framing === 'closeup' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         if (config.clipNum === 1 && shotIdx === 0 && activeShot.speaker === 'LUCIA') {
-          camera.position.set(-0.36, 1.32, 2.48 - dolly);
-          camera.lookAt(-0.14, 1.24, -0.50);
+          camera.position.set(-0.42, 1.26, 2.66 - dolly);
+          camera.lookAt(-0.14, 1.16, -0.50);
         } else {
           camera.position.set(spk.root.position.x + faceSign * 0.42, spk.headY - 0.06, spk.root.position.z + 1.06 - dolly);
           camera.lookAt(spk.root.position.x, spk.headY - 0.14, spk.root.position.z);
         }
       } else if (config.clipNum === 2) {
         // Clip 2 diagonal yard view: Dante/Lucia left edge, open Saguaro sky gap, Rocco + pool + sailboat right
-        camera.position.set(-1.65, 1.18, 4.05 - dolly);
-        camera.lookAt(0.18, 0.96, -0.38);
+        camera.position.set(-1.38, 1.15, 3.38 - dolly);
+        camera.lookAt(0.18, 0.96, -0.40);
       } else if (framing === 'medium' && spk) {
         const faceSign = Math.sin(spk.root.rotation.y || 0);
         camera.position.set(spk.root.position.x * 0.65 + faceSign * 0.36, 1.34, 3.12 - dolly);
